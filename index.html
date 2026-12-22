@@ -2,182 +2,196 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>映画ノート</title>
-<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、星の評価、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・絞り込みができる。Googleアカウントでログインすると、スマホとパソコンの記録が同期される。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。深い赤の映画館のような画面に、チケットの半券のようなカードが並び、月ごとの鑑賞本数がバーで見られる。映画日記、鑑賞記録、ムービーログとも。">
+<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、星の評価、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・絞り込みができる。Googleアカウントでログインすると、スマホとパソコンの記録が同期される。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。iPhoneの純正アプリのような白を基調としたシンプルな画面で、ポスター付きの一覧と月ごとの鑑賞本数のグラフがある。映画日記、鑑賞記録、ムービーログとも。">
 <script src="firebase-config.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---red:light-dark(#8c1026,#5a0a18);--red2:light-dark(#6e0b1d,#3d0610);
---bg:light-dark(#f6efe9,#140a0c);--card:light-dark(#fffaf5,#221316);--ink:light-dark(#1c0f12,#f4e9e4);
---mute:light-dark(#6d585b,#b59ea1);--line:light-dark(#e3d3cc,#3b2427);--gold:#ffc83a;--onred:#fff4ee}
+--bg:light-dark(#ffffff,#000000);--group:light-dark(#f2f2f7,#1c1c1e);--sheet:light-dark(#f2f2f7,#1c1c1e);--cell:light-dark(#ffffff,#2c2c2e);
+--ink:light-dark(#000000,#ffffff);--mute:light-dark(#8e8e93,#8e8e93);--sub:light-dark(#3c3c4399,#ebebf599);
+--sep:light-dark(#c6c6c8,#38383a);--fill:light-dark(#7676801f,#7676803d);
+--blue:light-dark(#007aff,#0a84ff);--red:light-dark(#ff3b30,#ff453a);--star:light-dark(#ff9500,#ff9f0a);
+--bar:light-dark(rgba(255,255,255,.8),rgba(22,22,24,.8))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
-.in{max-width:1240px;margin:0 auto}
-button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-header{background:linear-gradient(180deg,var(--red),var(--red2));color:var(--onred);padding-block:28px 32px;position:relative;overflow:hidden}
-header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 18px,rgba(255,255,255,.04) 18px 30px,rgba(0,0,0,.1) 30px 46px);pointer-events:none}
-header .in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:end}
-h1{font:400 clamp(36px,6vw,52px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 6px}
-.sub{margin:0;opacity:.85}
-.nums{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px}
-.nums b{display:block;font:400 clamp(30px,5vw,42px)/1 "Dela Gothic One",sans-serif;color:var(--gold)}
-.nums span{font-size:14px;opacity:.85}
-.chart{background:rgba(0,0,0,.22);border-radius:14px;padding:14px 16px 10px}
-.chart h2{font-size:14px;font-weight:700;margin:0 0 8px;opacity:.9}
-.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:120px}
-.bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px}
-.bar i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
-.bar.z i{background:rgba(255,255,255,.18)}
-.bar em{font-style:normal;font-size:13px;margin-bottom:2px}
-.lbl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:13px;text-align:center;opacity:.8;margin-top:4px}
-.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
-.tools .in{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.tools input[type=search]{flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
-.tools select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
-.add{background:var(--red);color:var(--onred);border:0;font-weight:700}
-main{padding-block:24px 64px}
-.note{font-size:14px;color:var(--mute);margin:0 0 14px}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
-.tk{display:grid;grid-template-columns:96px minmax(0,1fr);background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 6px 18px rgba(60,10,20,.08);
--webkit-mask:radial-gradient(circle 10px at 96px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at 96px 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
-mask:radial-gradient(circle 10px at 96px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at 96px 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
-.tk svg{display:block;width:96px;height:100%;min-height:150px}
-.bd{padding:14px 16px 12px;border-left:2px dashed var(--line);display:flex;flex-direction:column;gap:4px}
-.bd h3{margin:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
-.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 10px}
-.st{color:#d99a00;letter-spacing:1px;font-size:17px}
-:root[data-theme=dark] .st{color:var(--gold)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .st{color:var(--gold)}}
-.st s{text-decoration:none;color:var(--line)}
-.memo{font-size:15px;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.tags span{font-size:13px;background:color-mix(in srgb,var(--red) 12%,transparent);padding:1px 9px;border-radius:99px}
-.act{margin-top:auto;padding-top:6px;display:flex;gap:8px}
-.act button{min-height:44px;font-size:14px;padding:0 12px}
-.empty{text-align:center;padding:48px 16px;color:var(--mute)}
-.empty b{display:block;font:400 26px/1.3 "Dela Gothic One",sans-serif;color:var(--ink);margin-bottom:8px}
-dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
-dialog::backdrop{background:rgba(20,4,8,.6)}
-form{padding:22px 20px 18px;display:grid;gap:14px}
-form h2{margin:0;font:400 24px/1.2 "Dela Gothic One",sans-serif}
-label{display:grid;gap:4px;font-size:14px;font-weight:700}
-form input,form select,form textarea{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;font-weight:400}
-textarea{min-height:110px;resize:vertical}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.rate{display:flex;gap:2px}
-.rate button{border:0;background:none;font-size:30px;padding:0 4px;color:var(--line);min-width:44px}
-.rate button.on{color:#e0a400}
-.fb{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:20;max-width:calc(100vw - 32px)}
-.toast button{background:transparent;color:var(--gold);border:0;font-weight:700}
-.tk img{display:block;width:96px;height:100%;min-height:150px;object-fit:cover;background:var(--line)}
-.tline{display:flex;gap:8px}.tline input{flex:1}
-.res{display:grid;gap:6px;max-height:280px;overflow-y:auto}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 60%,transparent);outline-offset:2px;border-radius:8px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.tb{background:none;border:0;color:var(--blue);font-size:17px;min-height:44px;min-width:44px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.tb:disabled{opacity:.4}
+.tb svg{width:26px;height:26px}
+
+nav{position:sticky;top:0;z-index:10;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);padding-top:env(safe-area-inset-top)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:44px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+nav .r{display:flex;align-items:center}
+h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:.01em;margin:4px 0 10px}
+
+.search{position:relative;margin-bottom:10px}
+.search svg{position:absolute;left:9px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--mute)}
+.search input{width:100%;height:40px;border:0;border-radius:10px;background:var(--fill);padding:0 12px 0 32px;font-size:17px;-webkit-appearance:none;appearance:none}
+.search input::placeholder{color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips select{flex:none;height:34px;border:0;border-radius:17px;background:var(--fill);padding:0 30px 0 14px;font-size:15px;-webkit-appearance:none;appearance:none;
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:11px}
+
+h2{font-size:22px;font-weight:700;margin:26px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:var(--group);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:30px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.chart{background:var(--group);border-radius:14px;padding:14px 14px 10px;margin-top:10px}
+.chart p{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:96px}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.bar i{display:block;width:100%;max-width:22px;background:var(--blue);border-radius:4px;min-height:4px}
+.bar.z i{background:var(--fill)}
+.bar em{font-style:normal;font-size:13px;color:var(--mute);margin-bottom:2px;font-variant-numeric:tabular-nums}
+.lbl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:13px;text-align:center;color:var(--mute);margin-top:4px}
+
+.note{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.banner{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--group);border-radius:14px;padding:10px 8px 10px 14px;margin-top:10px;font-size:15px}
+.banner[hidden]{display:none}.banner span{flex:1 1 200px}
+
+#list{margin-top:4px}
+.tk{display:grid;grid-template-columns:56px minmax(0,1fr) 14px;gap:14px;align-items:center;width:100%;padding:12px 0;border:0;background:none;text-align:start;position:relative;border-radius:0}
+.tk+.tk::before{content:"";position:absolute;top:0;left:70px;right:0;border-top:.5px solid var(--sep)}
+.tk:active{background:var(--group)}
+.tk img,.tk svg.p{display:block;width:56px;height:84px;border-radius:8px;object-fit:cover;background:var(--fill)}
+.tk .chev{width:8px;height:14px;color:var(--sep)}
+.tk .t{display:block;margin:0;font-size:17px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.st{display:block;color:var(--star);font-size:13px;letter-spacing:1px;margin-top:2px}
+.st s{text-decoration:none;color:var(--fill)}
+.meta{display:block;font-size:15px;color:var(--mute);margin-top:1px}
+.memo{font-size:15px;color:var(--sub);margin:3px 0 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;padding:56px 16px 40px;color:var(--mute)}
+.empty svg{width:56px;height:56px;color:var(--sep)}
+.empty b{display:block;font-size:20px;color:var(--ink);margin:10px 0 4px}
+.empty .tb{margin-top:8px}
+
+dialog{border:0;padding:0;background:var(--sheet);color:var(--ink);width:min(560px,100vw);max-width:100vw;max-height:min(92vh,900px);border-radius:14px;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+@media(max-width:600px){dialog{margin:auto 0 0;width:100vw;border-radius:14px 14px 0 0;max-height:94vh}}
+dialog form{display:flex;flex-direction:column;min-height:0;flex:1}
+.sh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 8px;border-bottom:.5px solid var(--sep);background:var(--sheet)}
+.sh h2{margin:0;font-size:17px;font-weight:600;text-align:center}
+.sh .tb:last-child{justify-self:end;font-weight:600}
+.sb{overflow-y:auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+.grp{background:var(--cell);border-radius:10px;overflow:hidden;margin-bottom:22px}
+.cap{font-size:13px;color:var(--mute);margin:-14px 16px 22px;line-height:1.4}
+.cap a{color:var(--blue)}
+.cell{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 16px;position:relative}
+.cell+.cell::before,.cell+.res::before,.res+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.cell>span{flex:none;width:5.2em}
+.cell input,.cell select,.cell textarea{flex:1;border:0;background:none;font-size:17px;padding:11px 0;text-align:start;-webkit-appearance:none;appearance:none;min-height:44px}
+.cell input::placeholder,.cell textarea::placeholder{color:var(--mute)}
+.cell select{color:var(--mute);text-align:end;text-align-last:end;cursor:pointer}
+.cell input[type=date]{color:var(--mute);text-align:end}
+.cell textarea{min-height:120px;resize:vertical;line-height:1.45}
+.cell .link{color:var(--blue);background:none;border:0;padding:0;min-height:44px;font-size:17px;flex:1;text-align:start}
+.cell .danger{color:var(--red)}
+.cell small{color:var(--mute);font-size:15px}
+.rate{display:flex;gap:0;margin-left:auto}
+.rate button{border:0;background:none;font-size:26px;line-height:1;padding:0;color:var(--fill);min-width:40px;min-height:44px}
+.rate button.on{color:var(--star)}
+.res{position:relative}
 .res:empty{display:none}
-.res button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;text-align:start;padding:6px 10px;height:auto;background:var(--bg)}
-.res img,.res .ph{width:46px;height:69px;object-fit:cover;border-radius:6px;background:var(--line)}
+.res button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:start;padding:8px 16px;border:0;background:none;position:relative}
+.res button+button::before{content:"";position:absolute;top:0;left:68px;right:0;border-top:.5px solid var(--sep)}
+.res img,.res .ph{width:40px;height:60px;object-fit:cover;border-radius:5px;background:var(--fill);display:block}
 .res small{display:block;color:var(--mute);font-size:13px}
-.pick{display:flex;align-items:center;gap:8px;font-size:14px;background:color-mix(in srgb,var(--red) 10%,transparent);border-radius:10px;padding:4px 4px 4px 12px}
-.pick[hidden]{display:none}.pick span{flex:1}.pick button{min-height:36px;padding:0 10px;font-size:14px}
-.hint{font-size:14px;color:var(--mute);margin:0;font-weight:400}
-.hint a{color:inherit}
-footer{border-top:1px solid var(--line);padding-block:20px 32px;font-size:14px;color:var(--mute)}
+.msg{font-size:15px;color:var(--mute);padding:10px 16px}
+.msg[hidden]{display:none}
+.pk{color:var(--mute);font-size:15px;flex:1}
+.cell[hidden]{display:none}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:light-dark(rgba(30,30,32,.92),rgba(60,60,64,.92));color:#fff;padding:6px 6px 6px 18px;border-radius:22px;display:none;align-items:center;gap:6px;z-index:20;max-width:calc(100vw - 32px);font-size:15px;min-height:44px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.toast .tb{color:#64d2ff;font-weight:600;font-size:15px}
+footer{font-size:13px;color:var(--mute);padding-top:32px;padding-bottom:calc(32px + env(safe-area-inset-bottom));line-height:1.5}
 footer a{color:inherit}
-@media(max-width:760px){header .in{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 </style>
 </head>
 <body>
-<header class="band">
- <div class="in">
-  <div>
-   <h1>映画ノート</h1>
-   <p class="sub">見た映画を、半券みたいに一枚ずつ。</p>
-   <div class="nums">
-    <div><b id="nAll">0</b><span>これまで</span></div>
-    <div><b id="nYear">0</b><span id="yLbl">今年</span></div>
-    <div><b id="nAvg">–</b><span>平均の星</span></div>
-   </div>
-  </div>
-  <div class="chart">
-   <h2>この12か月に見た本数</h2>
-   <div class="bars" id="bars"></div>
-   <div class="lbl" id="lbls"></div>
+<nav>
+ <div class="wrap">
+  <button class="tb" type="button" id="setBtn">TMDB</button>
+  <div class="r">
+   <button class="tb" type="button" id="loginBtn" hidden>ログイン</button>
+   <button class="tb" type="button" id="addBtn" aria-label="記録する"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
  </div>
-</header>
-<div class="tools band">
- <div class="in">
-  <input type="search" id="q" placeholder="タイトル・メモ・ジャンルで探す" aria-label="検索">
+</nav>
+<main class="wrap">
+ <h1>映画ノート</h1>
+ <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input type="search" id="q" placeholder="検索" aria-label="タイトル・メモ・ジャンルで検索"></div>
+ <div class="chips">
+  <select id="sort" aria-label="並べ替え"><option value="date">新しい順</option><option value="old">古い順</option><option value="rate">評価が高い順</option><option value="title">タイトル順</option></select>
   <select id="fPlace" aria-label="見た場所で絞り込み"><option value="">すべての場所</option></select>
-  <select id="fRate" aria-label="星で絞り込み"><option value="0">星すべて</option><option value="5">★5だけ</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
-  <select id="sort" aria-label="並べ替え"><option value="date">新しく見た順</option><option value="old">古い順</option><option value="rate">星が多い順</option><option value="title">タイトル順</option></select>
-  <button type="button" id="setBtn">TMDB設定</button>
-  <button type="button" id="loginBtn" hidden>ログイン</button>
-  <button class="add" id="addBtn" type="button">＋ 記録する</button>
+  <select id="fRate" aria-label="評価で絞り込み"><option value="0">すべての評価</option><option value="5">★5</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
  </div>
-</div>
-<main class="band">
- <div class="in">
-  <p class="note" id="status">読み込み中…</p>
-  <div class="pick" id="mig" hidden style="margin-bottom:16px"><span id="migTxt"></span><button type="button" id="migNo">移さない</button><button type="button" id="migYes" class="add">移す</button></div>
-  <div id="list"></div>
+ <p class="note" id="status">読み込み中…</p>
+ <div class="banner" id="mig" hidden><span id="migTxt"></span><button type="button" class="tb" id="migNo">移さない</button><button type="button" class="tb" id="migYes" style="font-weight:600">移す</button></div>
+ <div id="list"></div>
+
+ <h2>まとめ</h2>
+ <div class="stats">
+  <div class="stat"><b id="nAll">0</b><span>合計</span></div>
+  <div class="stat"><b id="nYear">0</b><span id="yLbl">今年</span></div>
+  <div class="stat"><b id="nAvg">–</b><span>平均評価</span></div>
  </div>
+ <div class="chart">
+  <p>この12か月に見た本数</p>
+  <div class="bars" id="bars"></div>
+  <div class="lbl" id="lbls"></div>
+ </div>
+ <footer>This product uses the TMDB API but is not endorsed or certified by TMDB. 作品情報とポスターは <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a> から。</footer>
 </main>
 
 <dialog id="dlg">
  <form id="frm">
-  <h2 id="fTitle">映画を記録する</h2>
-  <div>
-   <label for="title" style="margin-bottom:4px">タイトル</label>
-   <div class="tline"><input id="title" required maxlength="120" autocomplete="off"><button type="button" id="findBtn">TMDBで探す</button></div>
-  </div>
-  <p class="hint" id="findMsg" hidden></p>
-  <div class="res" id="res"></div>
-  <div class="pick" id="pick" hidden><span id="pickTxt"></span><button type="button" id="unpick">外す</button></div>
-  <div class="row">
-   <label>見た日<input id="date" type="date" required></label>
-   <label>見た場所<select id="place"></select></label>
-  </div>
-  <div>
-   <label for="rating" style="margin-bottom:4px">評価</label>
-   <input type="hidden" id="rating" value="0">
-   <div class="rate" id="rate"></div>
-  </div>
-  <label>ジャンル（読点やカンマで区切る）<input id="genre" maxlength="80" placeholder="SF、アニメ" autocomplete="off"></label>
-  <label>だれと<input id="with" maxlength="60" placeholder="ひとりで" autocomplete="off"></label>
-  <label>感想メモ<textarea id="memo" maxlength="4000"></textarea></label>
-  <div class="fb">
-   <button type="button" id="cancel">やめる</button>
-   <button type="submit" class="add">保存する</button>
+  <div class="sh"><button type="button" class="tb" id="cancel" style="justify-self:start">キャンセル</button><h2 id="fTitle">新規記録</h2><button type="submit" class="tb">保存</button></div>
+  <div class="sb">
+   <div class="grp">
+    <label class="cell"><input id="title" required maxlength="120" autocomplete="off" placeholder="タイトル" aria-label="タイトル"></label>
+    <div class="cell"><button type="button" class="link" id="findBtn">TMDBで検索</button></div>
+    <div class="msg" id="findMsg" hidden></div>
+    <div class="res" id="res"></div>
+    <div class="cell" id="pick" hidden><span class="pk" id="pickTxt"></span><button type="button" class="tb" id="unpick">外す</button></div>
+   </div>
+   <div class="grp">
+    <label class="cell"><span>見た日</span><input id="date" type="date" required></label>
+    <label class="cell"><span>場所</span><select id="place"></select></label>
+    <div class="cell"><span id="rLbl">評価</span><input type="hidden" id="rating" value="0"><div class="rate" id="rate" role="group" aria-labelledby="rLbl"></div></div>
+   </div>
+   <div class="grp">
+    <label class="cell"><span>ジャンル</span><input id="genre" maxlength="80" placeholder="SF、アニメ" autocomplete="off"></label>
+    <label class="cell"><span>だれと</span><input id="with" maxlength="60" placeholder="ひとりで" autocomplete="off"></label>
+   </div>
+   <div class="grp"><label class="cell"><textarea id="memo" maxlength="4000" placeholder="感想メモ" aria-label="感想メモ"></textarea></label></div>
+   <div class="grp" id="delGrp" hidden><div class="cell"><button type="button" class="link danger" id="delBtn">この記録を削除</button></div></div>
   </div>
  </form>
 </dialog>
 <dialog id="sdlg">
  <form id="sfrm">
-  <h2>TMDBの設定</h2>
-  <p class="hint">TMDBで作品を探して、ポスターやジャンルを自動で入れられるようになるよ。キーは<a href="https://www.themoviedb.org/settings/api">TMDBのAPI設定ページ</a>でもらえる「APIキー」か「APIリードアクセストークン」のどちらでもOK。</p>
-  <label>APIキー または リードアクセストークン<input id="tmdbKey" type="password" autocomplete="off" spellcheck="false"></label>
-  <p class="hint">キーはこのブラウザの中にだけ保存されて、ほかの人やリポジトリには送られないよ。共有のパソコンでは入れないでね。</p>
-  <p class="hint" id="sMsg" hidden></p>
-  <div class="fb">
-   <button type="button" id="sDel">キーを消す</button>
-   <button type="button" id="sCancel">閉じる</button>
-   <button type="submit" class="add">確かめて保存</button>
+  <div class="sh"><button type="button" class="tb" id="sCancel" style="justify-self:start">キャンセル</button><h2>TMDB</h2><button type="submit" class="tb">保存</button></div>
+  <div class="sb">
+   <div class="grp"><label class="cell"><input id="tmdbKey" type="password" autocomplete="off" spellcheck="false" placeholder="APIキー または トークン" aria-label="APIキー または リードアクセストークン"></label></div>
+   <p class="cap">TMDBで作品を探して、ポスターやジャンルを自動で入れられます。キーは<a href="https://www.themoviedb.org/settings/api">TMDBのAPI設定ページ</a>でもらえる「APIキー」か「APIリードアクセストークン」です。キーはこのブラウザの中にだけ保存されます。</p>
+   <p class="cap" id="sMsg" hidden style="color:var(--ink)"></p>
+   <div class="grp"><div class="cell"><button type="button" class="link danger" id="sDel">キーを消す</button></div></div>
   </div>
  </form>
 </dialog>
-<footer class="band"><div class="in">
- This product uses the TMDB API but is not endorsed or certified by TMDB. 作品情報とポスターは <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a> から。
-</div></footer>
-<div class="toast" id="toast"><span id="tMsg"></span><button type="button" id="undo">元に戻す</button></div>
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button type="button" class="tb" id="undo">取り消す</button></div>
 
 <script>
 {
@@ -192,7 +206,7 @@ let movies=[],editId=null,col=null,db=null,local=false,lastDel=null,tTimer,remot
 $('place').innerHTML=PLACES.map(p=>`<option>${p}</option>`).join('');
 $('fPlace').innerHTML+=PLACES.map(p=>`<option>${p}</option>`).join('');
 $('rate').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="星${n}">★</button>`).join('');
-const setRate=n=>{$('rating').value=n;[...$('rate').children].forEach(b=>b.classList.toggle('on',+b.dataset.n<=n))};
+const setRate=n=>{$('rating').value=n;[...$('rate').children].forEach(b=>{b.classList.toggle('on',+b.dataset.n<=n);b.setAttribute('aria-pressed',+b.dataset.n<=n)})};
 $('rate').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const n=+b.dataset.n;setRate(+$('rating').value===n?0:n)}});
 
 const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))>>>0;return h};
@@ -200,24 +214,19 @@ const IMG='https://image.tmdb.org/t/p/';
 const okPath=p=>typeof p==='string'&&/^\/[\w.-]+$/.test(p);
 function poster(m){
  if(okPath(m.poster))return `<img src="${IMG}w185${m.poster}" alt="" loading="lazy">`;
- const h=hash(m.title),hu=h%360,h2=(hu+40+(h>>8)%80)%360,ch=esc([...String(m.title).trim()][0]||'？');
- return `<svg viewBox="0 0 96 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
- <defs><linearGradient id="g${m.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hu} 60% 42%)"/><stop offset="1" stop-color="hsl(${h2} 55% 18%)"/></linearGradient></defs>
- <rect width="96" height="150" fill="url(#g${m.id})"/>
- <circle cx="${20+h%56}" cy="${30+(h>>4)%30}" r="${18+(h>>6)%14}" fill="hsl(${h2} 80% 70% / .35)"/>
- <path d="M0 ${110+(h>>3)%15} Q48 ${88+(h>>5)%20} 96 ${108+(h>>7)%15} V150 H0Z" fill="rgba(0,0,0,.35)"/>
- <text x="48" y="96" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="40" fill="#fff">${ch}</text></svg>`}
+ const h=hash(m.title),hu=h%360,ch=esc([...String(m.title).trim()][0]||'？');
+ return `<svg class="p" viewBox="0 0 56 84" aria-hidden="true"><defs><linearGradient id="g${esc(m.id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hu} 70% 72%)"/><stop offset="1" stop-color="hsl(${(hu+50)%360} 60% 52%)"/></linearGradient></defs>
+ <rect width="56" height="84" fill="url(#g${esc(m.id)})"/><text x="28" y="51" text-anchor="middle" font-size="24" font-weight="600" fill="#fff" font-family="-apple-system,BlinkMacSystemFont,sans-serif">${ch}</text></svg>`}
 
 const stars=r=>'★'.repeat(r)+'<s>'+'★'.repeat(5-r)+'</s>';
+const CHEV='<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg>';
 function card(m){
- const {y,m:mo,d}=ymd(m.date),tags=(m.genre||'').split(/[、,，\s]+/).filter(Boolean);
- return `<article class="tk" data-id="${esc(m.id)}">${poster(m)}<div class="bd">
- <h3>${esc(m.title)}</h3>
- <div class="st" aria-label="星${m.rating||0}">${stars(m.rating||0)}</div>
- <div class="meta"><span>${y?`${y}年${mo}月${d}日`:''}</span><span>${esc(m.place)}</span>${m.with?`<span>${esc(m.with)}</span>`:''}</div>
- ${tags.length?`<div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
- ${m.memo?`<p class="memo">${esc(m.memo)}</p>`:''}
- <div class="act"><button type="button" data-a="edit">編集</button><button type="button" data-a="del">削除</button></div></div></article>`}
+ const {y,m:mo,d}=ymd(m.date),meta=[y?`${y}/${mo}/${d}`:'',m.place,m.with,m.genre].filter(Boolean).map(esc).join(' · ');
+ return `<button type="button" class="tk" data-id="${esc(m.id)}">${poster(m)}<span>
+ <span class="t">${esc(m.title)}</span>
+ ${m.rating?`<span class="st" aria-label="星${m.rating}">${stars(m.rating)}</span>`:''}
+ <span class="meta">${meta}</span>
+ ${m.memo?`<span class="memo">${esc(m.memo)}</span>`:''}</span>${CHEV}</button>`}
 
 function view(){
  const q=$('q').value.trim().toLowerCase(),fp=$('fPlace').value,fr=+$('fRate').value,s=$('sort').value;
@@ -225,11 +234,12 @@ function view(){
  const cmp={date:(a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0),old:(a,b)=>(a.date||'').localeCompare(b.date||''),rate:(a,b)=>(b.rating||0)-(a.rating||0)||(b.date||'').localeCompare(a.date||''),title:(a,b)=>a.title.localeCompare(b.title,'ja')}[s];
  return v.sort(cmp)}
 
+const FILM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>';
 function render(){
  const v=view();
- $('list').innerHTML=v.map(card).join('');
- if(!movies.length)$('list').innerHTML=`<div class="empty" style="grid-column:1/-1"><b>まだ一本もありません</b>最近見た映画から「＋ 記録する」で残してみてね。</div>`;
- else if(!v.length)$('list').innerHTML=`<div class="empty" style="grid-column:1/-1"><b>見つかりません</b>検索や絞り込みを変えてみてね。</div>`;
+ if(!movies.length)$('list').innerHTML=`<div class="empty">${FILM}<b>記録がありません</b>見た映画をここに残していこう。<br><button type="button" class="tb" data-a="new">最初の1本を記録</button></div>`;
+ else if(!v.length)$('list').innerHTML=`<div class="empty"><b>見つかりません</b>検索や絞り込みを変えてみてね。</div>`;
+ else $('list').innerHTML=v.map(card).join('');
  stats()}
 
 function stats(){
@@ -240,13 +250,13 @@ function stats(){
  const ms=[];for(let i=11;i>=0;i--){const d=new Date(Y,now.getMonth()-i,1);ms.push({y:d.getFullYear(),m:d.getMonth()+1})}
  ms.forEach(o=>o.n=movies.filter(x=>{const t=ymd(x.date);return t.y===o.y&&t.m===o.m}).length);
  const mx=Math.max(1,...ms.map(o=>o.n));
- $('bars').innerHTML=ms.map(o=>`<div class="bar${o.n?'':' z'}" title="${o.y}年${o.m}月 ${o.n}本"><em>${o.n||''}</em><i style="height:${o.n/mx*86}%"></i></div>`).join('');
- $('lbls').innerHTML=ms.map(o=>`<span>${o.m}月</span>`).join('')}
+ $('bars').innerHTML=ms.map(o=>`<div class="bar${o.n?'':' z'}" title="${o.y}年${o.m}月 ${o.n}本"><em>${o.n||''}</em><i style="height:${o.n/mx*80}%"></i></div>`).join('');
+ $('lbls').innerHTML=ms.map(o=>`<span>${o.m}</span>`).join('')}
 
 function status(){
- $('status').textContent=fbUser?`Googleアカウントに保存中（${movies.length}本）。スマホとパソコンで同期されるよ。`
-  :local?(window.FIREBASE_CONFIG?'このブラウザにだけ保存中。「ログイン」すると端末どうしで同期できるよ。':'この端末のブラウザにだけ保存しています（ほかの端末とは同期されません）。')
-  :`${movies.length}本の記録`}
+ $('status').textContent=fbUser?`${movies.length}本 · Googleアカウントと同期中`
+  :local?(window.FIREBASE_CONFIG?`${movies.length}本 · このブラウザにだけ保存中（ログインで同期）`:`${movies.length}本 · この端末にだけ保存中`)
+  :`${movies.length}本`}
 
 /* storage */
 const LK='movie-log-v1';
@@ -254,14 +264,14 @@ const loadLocal=()=>{try{movies=JSON.parse(localStorage.getItem(LK)||'[]')}catch
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(movies))}catch{}};
 async function put(m){
  const i=movies.findIndex(x=>x.id===m.id);i<0?movies.push(m):movies[i]=m;render();status();
- if(remote)try{await remote.set(m)}catch(e){toast('保存に失敗しました')}else saveLocal()}
+ if(remote)try{await remote.set(m)}catch(e){toast('保存できませんでした')}else saveLocal()}
 async function del(id){
  movies=movies.filter(x=>x.id!==id);render();status();
- if(remote)try{await remote.del(id)}catch(e){toast('削除に失敗しました')}else saveLocal()}
+ if(remote)try{await remote.del(id)}catch(e){toast('削除できませんでした')}else saveLocal()}
 
 function toast(msg,canUndo){
  $('tMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';
- clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').style.display='none'},6000)}
+ clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').style.display='none'},5000)}
 $('undo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').style.display='none'});
 
 /* TMDB */
@@ -287,20 +297,20 @@ function showPick(){
 let found=[];
 async function find(){
  const q=$('title').value.trim();
- if(!tkey){msg('findMsg','先に「TMDB設定」でキーを入れてね。');return}
- if(!q){msg('findMsg','タイトルを少し入れてから探してね。');return}
- msg('findMsg','探してるよ…');$('res').innerHTML='';
+ if(!tkey){msg('findMsg','左上の「TMDB」からキーを入れてね。');return}
+ if(!q){msg('findMsg','タイトルを少し入れてから検索してね。');return}
+ msg('findMsg','検索中…');$('res').innerHTML='';
  try{
   const [j,g]=await Promise.all([tm('/search/movie',{query:q,language:'ja-JP',region:'JP',include_adult:'false'}),genreMap()]);
   found=(j.results||[]).slice(0,10);
-  if(!found.length){msg('findMsg','見つからなかったよ。別の書き方でも試してみてね。');return}
+  if(!found.length){msg('findMsg','見つかりませんでした。別の書き方でも試してみてね。');return}
   msg('findMsg','');
   $('res').innerHTML=found.map((r,i)=>{const y=String(r.release_date||'').slice(0,4);
-   return `<button type="button" data-i="${i}">${okPath(r.poster_path)?`<img src="${IMG}w92${r.poster_path}" alt="">`:'<span class="ph"></span>'}<span>${esc(r.title)}<small>${esc(y)}${r.original_title&&r.original_title!==r.title?' ・ '+esc(r.original_title):''}</small></span></button>`}).join('');
- }catch(e){msg('findMsg',e.message==='auth'?'キーが使えないみたい。「TMDB設定」で確かめてね。':'TMDBにつながらなかったよ。少ししてからもう一度試してね。')}}
+   return `<button type="button" data-i="${i}">${okPath(r.poster_path)?`<img src="${IMG}w92${r.poster_path}" alt="">`:'<span class="ph"></span>'}<span>${esc(r.title)}<small>${esc(y)}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</small></span></button>`}).join('');
+ }catch(e){msg('findMsg',e.message==='auth'?'キーが使えないみたい。左上の「TMDB」で確かめてね。':'TMDBにつながりませんでした。少ししてからもう一度試してね。')}}
 $('findBtn').addEventListener('click',find);
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();find()}});
-$('res').addEventListener('click',async e=>{
+$('res').addEventListener('click',e=>{
  const b=e.target.closest('button[data-i]');if(!b)return;const r=found[+b.dataset.i];if(!r)return;
  const g=genres||{};
  pick={tmdbId:r.id,poster:okPath(r.poster_path)?r.poster_path:'',year:String(r.release_date||'').slice(0,4),orig:String(r.title||'')};
@@ -311,31 +321,34 @@ $('unpick').addEventListener('click',()=>{pick=null;showPick()});
 
 $('setBtn').addEventListener('click',()=>{$('tmdbKey').value=tkey;msg('sMsg','');$('sdlg').showModal()});
 $('sCancel').addEventListener('click',()=>$('sdlg').close());
-$('sDel').addEventListener('click',()=>{tkey='';genres=null;$('tmdbKey').value='';try{localStorage.removeItem(KK)}catch{}msg('sMsg','キーを消したよ。')});
+$('sDel').addEventListener('click',()=>{tkey='';genres=null;$('tmdbKey').value='';try{localStorage.removeItem(KK)}catch{}msg('sMsg','キーを消しました。')});
 $('sfrm').addEventListener('submit',async e=>{
  e.preventDefault();const k=$('tmdbKey').value.trim();if(!k){msg('sMsg','キーを入れてね。');return}
- msg('sMsg','確かめてるよ…');
+ msg('sMsg','確認中…');
  try{await tm('/configuration',{},k);tkey=k;genres=null;try{localStorage.setItem(KK,k)}catch{}
-  $('sdlg').close();toast('TMDBにつながったよ')}
- catch(er){msg('sMsg',er.message==='auth'?'このキーは使えないみたい。コピーし直してみてね。':'TMDBにつながらなかったよ。ネットワークを確かめてね。')}});
+  $('sdlg').close();toast('TMDBにつながりました')}
+ catch(er){msg('sMsg',er.message==='auth'?'このキーは使えないみたい。コピーし直してみてね。':'TMDBにつながりませんでした。ネットワークを確かめてね。')}});
 
 /* form */
 function openForm(m){
- editId=m?m.id:null;pick=m&&m.tmdbId?{tmdbId:m.tmdbId,poster:m.poster||'',year:m.year||'',orig:m.title}:null;showPick();$('res').innerHTML='';msg('findMsg','');$('fTitle').textContent=m?'記録を編集':'映画を記録する';
+ editId=m?m.id:null;pick=m&&m.tmdbId?{tmdbId:m.tmdbId,poster:m.poster||'',year:m.year||'',orig:m.title}:null;showPick();$('res').innerHTML='';msg('findMsg','');
+ $('fTitle').textContent=m?'記録を編集':'新規記録';$('delGrp').hidden=!m;
  $('title').value=m?.title||'';$('date').value=m?.date||today();$('place').value=m?.place||PLACES[0];
  $('genre').value=m?.genre||'';$('with').value=m?.with||'';$('memo').value=m?.memo||'';setRate(m?.rating||0);
- $('dlg').showModal();$('title').focus()}
+ $('dlg').showModal();if(!m)$('title').focus()}
 $('addBtn').addEventListener('click',()=>openForm());
 $('cancel').addEventListener('click',()=>$('dlg').close());
+$('delBtn').addEventListener('click',()=>{const m=movies.find(x=>x.id===editId);if(!m)return;lastDel=m;$('dlg').close();del(m.id);toast(`「${m.title}」を削除しました`,true)});
 $('frm').addEventListener('submit',e=>{
- e.preventDefault();const t=$('title').value.trim();if(!t)return;
+ e.preventDefault();const t=$('title').value.trim();if(!t){$('title').focus();return}
  const old=movies.find(x=>x.id===editId);
  const m={id:editId||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),title:t,date:$('date').value||today(),place:$('place').value,rating:+$('rating').value,genre:$('genre').value.trim(),with:$('with').value.trim(),memo:$('memo').value.trim(),at:old?.at||Date.now()};
  if(pick)Object.assign(m,{tmdbId:pick.tmdbId,poster:pick.poster,year:pick.year});
  put(m);$('dlg').close();$('frm').reset();setRate(0);toast(old?'更新しました':`「${t}」を記録しました`)});
 $('list').addEventListener('click',e=>{
- const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.tk').dataset.id,m=movies.find(x=>x.id===id);if(!m)return;
- if(b.dataset.a==='edit')openForm(m);else{lastDel=m;del(id);toast(`「${m.title}」を削除しました`,true)}});
+ if(e.target.closest('[data-a=new]')){openForm();return}
+ const b=e.target.closest('.tk');if(!b)return;const m=movies.find(x=>x.id===b.dataset.id);if(m)openForm(m)});
+for(const d of['dlg','sdlg'])$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});
 for(const i of['q','fPlace','fRate','sort'])$(i).addEventListener('input',render);
 
 addEventListener('claude:export',e=>e.detail.setRows('#list',movies.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>({'タイトル':m.title,'見た日':m.date,'星':String(m.rating||0),'場所':m.place,'ジャンル':m.genre||'','だれと':m.with||'','メモ':m.memo||''}))));
@@ -367,7 +380,7 @@ async function fbStart(){
   if(fbUser){await auth.signOut();return}
   const pv=new firebase.auth.GoogleAuthProvider();
   try{await auth.signInWithPopup(pv)}
-  catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))auth.signInWithRedirect(pv);else if(!/popup-closed|cancelled-popup/.test(e.code||''))toast('ログインできなかったよ')}});
+  catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))auth.signInWithRedirect(pv);else if(!/popup-closed|cancelled-popup/.test(e.code||''))toast('ログインできませんでした')}});
  auth.onAuthStateChanged(u=>{
   fbUnsub?.();fbUnsub=null;
   if(!u){fbUser=null;$('loginBtn').textContent='ログイン';$('mig').hidden=true;goLocal();return}
@@ -375,9 +388,9 @@ async function fbStart(){
   $('loginBtn').textContent='ログアウト';
   const base=fs.collection('users').doc(u.uid).collection('movies');
   remote={set:m=>base.doc(m.id).set(m),del:id=>base.doc(id).delete()};
-  movies=[];render();$('status').textContent='同期してるよ…';
+  movies=[];render();$('status').textContent='同期中…';
   fbUnsub=base.onSnapshot(s=>{movies=s.docs.map(d=>({...d.data()})).filter(m=>m&&m.title);render();status();migOffer(u,base)},
-   ()=>{$('status').textContent='同期できなかったよ。少ししてから読み込み直してね。'});
+   ()=>{$('status').textContent='同期できませんでした。少ししてから読み込み直してね。'});
  })}
 let migShown=false;
 function migOffer(u,base){
@@ -386,12 +399,12 @@ function migOffer(u,base){
  try{done=!!localStorage.getItem(MK);loc=JSON.parse(localStorage.getItem(LK)||'[]')}catch{}
  const have=new Set(movies.map(m=>m.id)),todo=loc.filter(m=>m&&m.id&&m.title&&!have.has(m.id));
  if(done||!todo.length)return;
- $('migTxt').textContent=`このブラウザだけに保存されてる記録が${todo.length}本あるよ。アカウントに移す？`;$('mig').hidden=false;
+ $('migTxt').textContent=`このブラウザにだけ保存されている記録が${todo.length}本あります。アカウントに移しますか？`;$('mig').hidden=false;
  $('migYes').onclick=async()=>{
   $('migYes').disabled=true;
   try{for(let i=0;i<todo.length;i+=400){const b=firebase.firestore().batch();todo.slice(i,i+400).forEach(m=>b.set(base.doc(m.id),m));await b.commit()}
-   try{localStorage.setItem(MK,'1')}catch{}$('mig').hidden=true;toast(`${todo.length}本をアカウントに移したよ`)}
-  catch{toast('移せなかったよ。もう一度試してね')}finally{$('migYes').disabled=false}};
+   try{localStorage.setItem(MK,'1')}catch{}$('mig').hidden=true;toast(`${todo.length}本をアカウントに移しました`)}
+  catch{toast('移せませんでした。もう一度試してね')}finally{$('migYes').disabled=false}};
  $('migNo').onclick=()=>{try{localStorage.setItem(MK,'1')}catch{}$('mig').hidden=true}}
 fbStart();
 }
