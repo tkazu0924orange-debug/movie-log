@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>映画ノート</title>
-<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、100点満点の評価（一覧では0.1刻みの五つ星）、見た場所、ジャンル、感想メモを登録して、一覧は最初の5件だけ出て「すべて表示」で全部見られる。見た日の新しい順・古い順などの並べ替えと、見た年や場所や点数での絞り込みができる。観たい映画のリストと、TMDBから取った日本で公開中・公開予定の映画のタブもある。Googleアカウントでログインすると、スマホとパソコンの記録が同期される。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。iPhoneの純正アプリのような白を基調としたシンプルな画面で、ポスター付きの一覧と月ごとの鑑賞本数のグラフがある。映画日記、鑑賞記録、ムービーログとも。">
+<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、100点満点の評価（一覧では0.1刻みの五つ星）、見た場所、ジャンル、感想メモを登録して、一覧は最初の5件だけ出て「すべて表示」で全部見られる。見た日の新しい順・古い順などの並べ替えと、見た年や場所や点数での絞り込みができる。観たい映画のリストと、TMDBから取った日本で公開中・公開予定の映画のタブもあり、作品の詳細から映画館の予約ページへ飛べる。Googleアカウントでログインすると、スマホとパソコンの記録が同期される。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。iPhoneの純正アプリのような白を基調としたシンプルな画面で、ポスター付きの一覧と月ごとの鑑賞本数のグラフがある。映画日記、鑑賞記録、ムービーログとも。">
 <script src="firebase-config.js"></script>
 <style>
 :root{color-scheme:light dark;
@@ -97,7 +97,7 @@ dialog form{display:flex;flex-direction:column;min-height:0;flex:1}
 .cell select{color:var(--mute);text-align:end;text-align-last:end;cursor:pointer}
 .cell input[type=date]{color:var(--mute);text-align:end}
 .cell textarea{min-height:120px;resize:vertical;line-height:1.45}
-.cell .link{color:var(--blue);background:none;border:0;padding:0;min-height:44px;font-size:17px;flex:1;text-align:start}
+.cell .link{color:var(--blue);background:none;border:0;padding:0;min-height:44px;font-size:17px;flex:1;text-align:start;text-decoration:none;display:flex;align-items:center}
 .cell .danger{color:var(--red)}
 .cell small{color:var(--mute);font-size:15px}
 .cell input.num{flex:none;width:2.6em;text-align:end;margin-left:auto;color:var(--ink)}
@@ -245,6 +245,10 @@ footer a{color:inherit}
     <div class="cell"><button type="button" class="link" id="nWant">観たいに追加</button></div>
     <div class="cell"><button type="button" class="link" id="nLog">観た！記録する</button></div>
    </div>
+   <div class="grp">
+    <div class="cell"><a class="link" href="https://www.aeoncinema.com/cinema/kawaguchi/" target="_blank" rel="noopener">イオンシネマで予約</a></div>
+    <div class="cell"><a class="link" href="https://hlo.tohotheater.jp/net/schedule/040/TNPI2000J01.do" target="_blank" rel="noopener">TOHOシネマズで予約</a></div>
+   </div>
   </div>
  </form>
 </dialog>
@@ -350,45 +354,65 @@ $('undo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}if
 const KK='movie-log-tmdb-key';
 let tkey='',genres=null,pick=null;
 try{tkey=localStorage.getItem(KK)||''}catch{}
-async function tm(path,params={},key=tkey){
+/* TMDBへの問い合わせ。10秒で打ち切り、signal で途中の取り消しもできる */
+const TMO=10000;
+async function tm(path,params={},key=tkey,signal){
  const u=new URL('https://api.themoviedb.org/3'+path),h={accept:'application/json'};
  for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
  if(/^eyJ/.test(key))h.Authorization='Bearer '+key;else u.searchParams.set('api_key',key);
- const r=await fetch(u,{headers:h});
- if(r.status===401)throw new Error('auth');
- if(!r.ok)throw new Error('http');
- return r.json()}
-async function genreMap(){
- if(genres)return genres;
- const j=await tm('/genre/movie/list',{language:'ja-JP'});
- genres=Object.fromEntries((j.genres||[]).map(g=>[g.id,String(g.name)]));return genres}
+ const ac=new AbortController(),tid=setTimeout(()=>ac.abort('timeout'),TMO),off=()=>ac.abort('cancel');
+ signal?.addEventListener('abort',off);
+ try{
+  const r=await fetch(u,{headers:h,signal:ac.signal});
+  if(r.status===401)throw new Error('auth');
+  if(!r.ok)throw new Error('http');
+  return await r.json()}
+ catch(e){if(ac.signal.aborted)throw new Error(ac.signal.reason==='timeout'?'timeout':'cancel');throw e}
+ finally{clearTimeout(tid);signal?.removeEventListener('abort',off)}}
+const tmErr=e=>e.message==='auth'?'キーが使えないみたい。左上の「TMDB」で確かめてね。':e.message==='timeout'?'TMDBの返事に時間がかかってるみたい。少ししてからもう一度試してね。':'TMDBにつながりませんでした。少ししてからもう一度試してね。';
+/* ジャンル一覧はめったに変わらないので、ブラウザに1週間とっておく */
+const GK='movie-log-tmdb-genres';let genresP=null;
+try{const c=JSON.parse(localStorage.getItem(GK)||'null');if(c&&Date.now()-c.t<7*864e5&&c.g)genres=c.g}catch{}
+function genreMap(){
+ if(genres)return Promise.resolve(genres);
+ return genresP??=tm('/genre/movie/list',{language:'ja-JP'}).then(j=>{
+  genres=Object.fromEntries((j.genres||[]).map(g=>[g.id,String(g.name)]));
+  try{localStorage.setItem(GK,JSON.stringify({t:Date.now(),g:genres}))}catch{}
+  return genres}).finally(()=>{genresP=null})}
 const msg=(el,t)=>{$(el).textContent=t;$(el).hidden=!t};
 function showPick(){
  $('pick').hidden=!pick;
  if(pick)$('pickTxt').textContent='TMDB: '+pick.orig+(pick.year?`（${pick.year}）`:'')}
-let found=[];
+/* 検索：新しい検索を始めたら前のは取り消す。同じ言葉の結果は10分覚えておく */
+let found=[],findAc=null;const findCache=new Map();
 async function find(){
  const q=$('title').value.trim();
  if(!tkey){msg('findMsg','左上の「TMDB」からキーを入れてね。');return}
  if(!q){msg('findMsg','タイトルを少し入れてから検索してね。');return}
- msg('findMsg','検索中…');$('res').innerHTML='';
+ findAc?.abort();const ac=findAc=new AbortController();
+ genreMap().catch(()=>{});
+ $('res').innerHTML='';
  try{
-  const [j,g]=await Promise.all([tm('/search/movie',{query:q,language:'ja-JP',region:'JP',include_adult:'false'}),genreMap()]);
-  found=(j.results||[]).slice(0,10);
+  let hit=findCache.get(q);
+  if(!hit||Date.now()-hit.t>6e5){
+   msg('findMsg','検索中…');
+   const j=await tm('/search/movie',{query:q,language:'ja-JP',region:'JP',include_adult:'false'},tkey,ac.signal);
+   hit={t:Date.now(),r:(j.results||[]).slice(0,10)};findCache.set(q,hit)}
+  if(ac!==findAc)return;
+  found=hit.r;
   if(!found.length){msg('findMsg','見つかりませんでした。別の書き方でも試してみてね。');return}
   msg('findMsg','');
   $('res').innerHTML=found.map((r,i)=>{const y=String(r.release_date||'').slice(0,4);
    return `<button type="button" data-i="${i}">${okPath(r.poster_path)?`<img src="${IMG}w92${r.poster_path}" alt="">`:'<span class="ph"></span>'}<span>${esc(r.title)}<small>${esc(y)}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</small></span></button>`}).join('');
- }catch(e){msg('findMsg',e.message==='auth'?'キーが使えないみたい。左上の「TMDB」で確かめてね。':'TMDBにつながりませんでした。少ししてからもう一度試してね。')}}
+ }catch(e){if(e.message!=='cancel'&&ac===findAc)msg('findMsg',tmErr(e))}}
 $('findBtn').addEventListener('click',find);
 $('title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();find()}});
 $('res').addEventListener('click',e=>{
  const b=e.target.closest('button[data-i]');if(!b)return;const r=found[+b.dataset.i];if(!r)return;
- const g=genres||{};
- pick={tmdbId:r.id,poster:okPath(r.poster_path)?r.poster_path:'',year:String(r.release_date||'').slice(0,4),orig:String(r.title||'')};
- $('title').value=pick.orig;
- if(!$('genre').value.trim())$('genre').value=(r.genre_ids||[]).map(id=>g[id]).filter(Boolean).join('、');
- $('res').innerHTML='';showPick()});
+ const p=pick={tmdbId:r.id,poster:okPath(r.poster_path)?r.poster_path:'',year:String(r.release_date||'').slice(0,4),orig:String(r.title||'')};
+ $('title').value=p.orig;$('res').innerHTML='';showPick();
+ /* ジャンルはそろいしだい入れる（ジャンル欄が空のときだけ） */
+ genreMap().then(g=>{if(pick===p&&!$('genre').value.trim())$('genre').value=(r.genre_ids||[]).map(id=>g[id]).filter(Boolean).join('、')}).catch(()=>{})});
 $('unpick').addEventListener('click',()=>{pick=null;showPick()});
 
 $('setBtn').addEventListener('click',()=>{$('tmdbKey').value=tkey;msg('sMsg','');$('sdlg').showModal()});
@@ -432,12 +456,12 @@ async function loadNow(){
  if(nowCache[k]){renderNow();return}
  $('nStatus').textContent='読み込み中…';$('nlist').innerHTML='';
  try{
-  const path=k==='now'?'/movie/now_playing':'/movie/upcoming',[g,...pages]=await Promise.all([genreMap(),tm(path,{language:'ja-JP',region:'JP',page:1}),tm(path,{language:'ja-JP',region:'JP',page:2}).catch(()=>({results:[]}))]);
+  const path=k==='now'?'/movie/now_playing':'/movie/upcoming',[g,...pages]=await Promise.all([genreMap().catch(()=>({})),tm(path,{language:'ja-JP',region:'JP',page:1}),tm(path,{language:'ja-JP',region:'JP',page:2}).catch(()=>({results:[]}))]);
   const seen=new Set(),t0=today();
   let list=pages.flatMap(p=>p.results||[]).filter(r=>r&&r.id&&!seen.has(r.id)&&seen.add(r.id));
   if(k==='soon')list=list.filter(r=>(r.release_date||'')>=t0).sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||''));
   nowCache[k]=list;if(k===nowKind)renderNow()}
- catch(e){if(k===nowKind)$('nStatus').textContent=e.message==='auth'?'キーが使えないみたい。左上の「TMDB」で確かめてね。':'TMDBにつながりませんでした。少ししてからもう一度試してね。'}}
+ catch(e){if(k===nowKind)$('nStatus').textContent=tmErr(e)}}
 const wantIds=()=>new Set(wants.map(w=>w.tmdbId).filter(Boolean)),seenIds=()=>new Set(movies.map(m=>m.tmdbId).filter(Boolean));
 const jdate=s=>{const t=ymd(s);return t.y?`${t.m}/${t.d}`:''};
 function renderNow(){
