@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <title>映画ノート</title>
-<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、100点満点の評価（一覧では0.1刻みの五つ星）、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・見た年や場所や点数での絞り込みができる。Googleアカウントでログインすると、スマホとパソコンの記録が同期される。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。iPhoneの純正アプリのような白を基調としたシンプルな画面で、ポスター付きの一覧と月ごとの鑑賞本数のグラフがある。映画日記、鑑賞記録、ムービーログとも。">
+<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、100点満点の評価（一覧では0.1刻みの五つ星）、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・見た年や場所や点数での絞り込みができる。観たい映画のリストと、TMDBから取った日本で公開中・公開予定の映画のタブもある。Googleアカウントでログインすると、スマホとパソコンの記録が同期される。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。iPhoneの純正アプリのような白を基調としたシンプルな画面で、ポスター付きの一覧と月ごとの鑑賞本数のグラフがある。映画日記、鑑賞記録、ムービーログとも。">
 <script src="firebase-config.js"></script>
 <style>
 :root{color-scheme:light dark;
@@ -17,6 +17,7 @@
 --bar:light-dark(rgba(255,255,255,.8),rgba(22,22,24,.8))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -113,8 +114,28 @@ dialog form{display:flex;flex-direction:column;min-height:0;flex:1}
 .pk{color:var(--mute);font-size:15px;flex:1}
 .cell[hidden]{display:none}
 
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:light-dark(rgba(30,30,32,.92),rgba(60,60,64,.92));color:#fff;padding:6px 6px 6px 18px;border-radius:22px;display:none;align-items:center;gap:6px;z-index:20;max-width:calc(100vw - 32px);font-size:15px;min-height:44px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.toast{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);background:light-dark(rgba(30,30,32,.92),rgba(60,60,64,.92));color:#fff;padding:6px 6px 6px 18px;border-radius:22px;display:none;align-items:center;gap:6px;z-index:20;max-width:calc(100vw - 32px);font-size:15px;min-height:44px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .toast .tb{color:#64d2ff;font-weight:600;font-size:15px}
+body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+section[hidden]{display:none}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px max(8px,env(safe-area-inset-left)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-right))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:50px;justify-content:center;color:var(--mute);text-decoration:none;font-size:13px;-webkit-tap-highlight-color:transparent}
+.tabbar a svg{width:26px;height:26px}
+.tabbar a[aria-current=page]{color:var(--blue)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--fill);border-radius:9px;padding:2px;margin-bottom:14px}
+.seg button{border:0;background:none;border-radius:7px;min-height:36px;font-size:15px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--cell);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 10px}
+.pc{border:0;background:none;padding:0;text-align:start;display:flex;flex-direction:column;gap:4px}
+.pc img,.pc .ph{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--fill);display:block}
+.pc b{font-size:15px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc small{font-size:13px;color:var(--mute)}
+.pc .badge{font-size:13px;color:var(--blue)}
+.det{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}
+.det img,.det .ph{width:110px;flex:none;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--fill)}
+.det h3{margin:0 0 4px;font-size:20px;line-height:1.25}
+.det p{margin:0;font-size:15px;color:var(--mute)}
+.ov{font-size:15px;line-height:1.6;margin:0 2px 22px;white-space:pre-wrap}
 footer{font-size:13px;color:var(--mute);padding-top:32px;padding-bottom:calc(32px + env(safe-area-inset-bottom));line-height:1.5}
 footer a{color:inherit}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
@@ -131,6 +152,7 @@ footer a{color:inherit}
  </div>
 </nav>
 <main class="wrap">
+<section id="tLog">
  <h1>映画ノート</h1>
  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input type="search" id="q" placeholder="検索" aria-label="タイトル・メモ・ジャンルで検索"></div>
  <div class="chips">
@@ -154,8 +176,25 @@ footer a{color:inherit}
   <div class="bars" id="bars"></div>
   <div class="lbl" id="lbls"></div>
  </div>
+</section>
+<section id="tWant" hidden>
+ <h1>観たい</h1>
+ <p class="note" id="wStatus"></p>
+ <div id="wlist"></div>
+</section>
+<section id="tNow" hidden>
+ <h1 id="nTitle">公開中</h1>
+ <div class="seg" role="group" aria-label="表示する映画"><button type="button" id="segNow" aria-pressed="true">公開中</button><button type="button" id="segSoon" aria-pressed="false">公開予定</button></div>
+ <p class="note" id="nStatus" style="margin:0 2px 12px"></p>
+ <div class="grid" id="nlist"></div>
+</section>
  <footer>This product uses the TMDB API but is not endorsed or certified by TMDB. 作品情報とポスターは <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a> から。</footer>
 </main>
+<div class="tabbar" role="navigation" aria-label="タブ">
+ <a href="#" id="tabLog" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>記録</a>
+ <a href="#want" id="tabWant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>観たい</a>
+ <a href="#now" id="tabNow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9.5h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9.5l1.6-5 3.6 1.2-1.4 3.8M8.2 5.7l3.6 1.2-1.3 2.6M11.8 6.9l3.6 1.2-.7 1.4"/></svg>公開中</a>
+</div>
 
 <dialog id="dlg">
  <form id="frm">
@@ -168,7 +207,7 @@ footer a{color:inherit}
     <div class="res" id="res"></div>
     <div class="cell" id="pick" hidden><span class="pk" id="pickTxt"></span><button type="button" class="tb" id="unpick">外す</button></div>
    </div>
-   <div class="grp">
+   <div class="grp" id="gWhen">
     <label class="cell"><span>見た日</span><input id="date" type="date" required></label>
     <label class="cell"><span>場所</span><select id="place"></select></label>
     <label class="cell"><span>評価</span><span class="st" id="scStars"></span><input class="num" id="score" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="—"><span class="unit">点</span></label>
@@ -176,9 +215,10 @@ footer a{color:inherit}
    </div>
    <div class="grp">
     <label class="cell"><span>ジャンル</span><input id="genre" maxlength="80" placeholder="SF、アニメ" autocomplete="off"></label>
-    <label class="cell"><span>だれと</span><input id="with" maxlength="60" placeholder="ひとりで" autocomplete="off"></label>
+    <label class="cell" id="cWith"><span>だれと</span><input id="with" maxlength="60" placeholder="ひとりで" autocomplete="off"></label>
    </div>
    <div class="grp"><label class="cell"><textarea id="memo" maxlength="4000" placeholder="感想メモ" aria-label="感想メモ"></textarea></label></div>
+   <div class="grp" id="gWatched" hidden><div class="cell"><button type="button" class="link" id="watchedBtn">観た！記録する</button></div></div>
    <div class="grp" id="delGrp" hidden><div class="cell"><button type="button" class="link danger" id="delBtn">この記録を削除</button></div></div>
   </div>
  </form>
@@ -194,6 +234,19 @@ footer a{color:inherit}
   </div>
  </form>
 </dialog>
+<dialog id="ndlg">
+ <form id="nfrm" method="dialog">
+  <div class="sh"><span></span><h2>作品</h2><button type="submit" class="tb">閉じる</button></div>
+  <div class="sb">
+   <div class="det" id="nDet"></div>
+   <p class="ov" id="nOv"></p>
+   <div class="grp">
+    <div class="cell"><button type="button" class="link" id="nWant">観たいに追加</button></div>
+    <div class="cell"><button type="button" class="link" id="nLog">観た！記録する</button></div>
+   </div>
+  </div>
+ </form>
+</dialog>
 <div class="toast" id="toast" role="status"><span id="tMsg"></span><button type="button" class="tb" id="undo">取り消す</button></div>
 
 <script>
@@ -204,7 +257,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const ymd=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return {y,m,d}};
-let movies=[],editId=null,col=null,db=null,local=false,lastDel=null,tTimer,remote=null,fbUser=null,fbUnsub=null;
+let movies=[],editId=null,col=null,db=null,local=false,lastDel=null,tTimer,remote=null,fbUser=null,fbUnsub=null,fbUnsubW=null;
 
 $('place').innerHTML=PLACES.map(p=>`<option>${p}</option>`).join('');
 $('fPlace').innerHTML+=PLACES.map(p=>`<option>${p}</option>`).join('');
@@ -288,7 +341,7 @@ async function del(id){
 function toast(msg,canUndo){
  $('tMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';
  clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').style.display='none'},5000)}
-$('undo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').style.display='none'});
+$('undo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}if(lastDelW){putW(lastDelW);lastDelW=null}$('toast').style.display='none'});
 
 /* TMDB */
 const KK='movie-log-tmdb-key';
@@ -341,41 +394,123 @@ $('sDel').addEventListener('click',()=>{tkey='';genres=null;$('tmdbKey').value='
 $('sfrm').addEventListener('submit',async e=>{
  e.preventDefault();const k=$('tmdbKey').value.trim();if(!k){msg('sMsg','キーを入れてね。');return}
  msg('sMsg','確認中…');
- try{await tm('/configuration',{},k);tkey=k;genres=null;try{localStorage.setItem(KK,k)}catch{}
+ try{await tm('/configuration',{},k);tkey=k;genres=null;for(const x in nowCache)delete nowCache[x];try{localStorage.setItem(KK,k)}catch{}if(tab==='now')loadNow();
   $('sdlg').close();toast('TMDBにつながりました')}
  catch(er){msg('sMsg',er.message==='auth'?'このキーは使えないみたい。コピーし直してみてね。':'TMDBにつながりませんでした。ネットワークを確かめてね。')}});
 
-/* form */
-function openForm(m){
- editId=m?m.id:null;pick=m&&m.tmdbId?{tmdbId:m.tmdbId,poster:m.poster||'',year:m.year||'',orig:m.title}:null;showPick();$('res').innerHTML='';msg('findMsg','');
- $('fTitle').textContent=m?'記録を編集':'新規記録';$('delGrp').hidden=!m;
- $('title').value=m?.title||'';$('date').value=m?.date||today();$('place').value=m?.place||PLACES[0];
- $('genre').value=m?.genre||'';$('with').value=m?.with||'';$('memo').value=m?.memo||'';setScore(m?sc(m):null);
- $('dlg').showModal();if(!m)$('title').focus()}
-$('addBtn').addEventListener('click',()=>openForm());
+/* 観たいリスト */
+const LKW='movie-log-want-v1';let wants=[],remoteW=null,lastDelW=null,wErr='';
+const loadLocalW=()=>{try{wants=JSON.parse(localStorage.getItem(LKW)||'[]')}catch{wants=[]}};
+const saveLocalW=()=>{try{localStorage.setItem(LKW,JSON.stringify(wants))}catch{}};
+async function putW(w){
+ const i=wants.findIndex(x=>x.id===w.id);i<0?wants.push(w):wants[i]=w;renderW();
+ if(remoteW)try{await remoteW.set(w)}catch(e){toast('保存できませんでした')}else saveLocalW()}
+async function delW(id){
+ wants=wants.filter(x=>x.id!==id);renderW();
+ if(remoteW)try{await remoteW.del(id)}catch(e){toast('削除できませんでした')}else saveLocalW()}
+const BOOK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>';
+function renderW(){
+ const v=wants.slice().sort((a,b)=>(b.at||0)-(a.at||0));
+ $('wlist').innerHTML=v.length?v.map(w=>{const meta=[w.year,w.genre].filter(Boolean).map(esc).join(' · ');
+  return `<button type="button" class="tk" data-id="${esc(w.id)}">${poster(w)}<span><span class="t">${esc(w.title)}</span>${meta?`<span class="meta">${meta}</span>`:''}${w.memo?`<span class="memo">${esc(w.memo)}</span>`:''}</span>${CHEV}</button>`}).join('')
+  :`<div class="empty">${BOOK}<b>観たい映画はまだありません</b>「公開中」タブや右上の＋から追加できるよ。<br><button type="button" class="tb" data-a="new">観たい映画を追加</button></div>`;
+ $('wStatus').textContent=wErr||(wants.length?`${wants.length}本`:'');
+ if(tab==='now')renderNow()}
+$('wlist').addEventListener('click',e=>{
+ if(e.target.closest('[data-a=new]')){openForm(null,{mode:'want'});return}
+ const b=e.target.closest('.tk');if(!b)return;const w=wants.find(x=>x.id===b.dataset.id);if(w)openForm(w,{mode:'want'})});
+
+/* 公開中・公開予定（TMDB） */
+let nowKind='now';const nowCache={};let nowSel=null;
+async function loadNow(){
+ const k=nowKind;$('nTitle').textContent=k==='now'?'公開中':'公開予定';
+ $('segNow').setAttribute('aria-pressed',k==='now');$('segSoon').setAttribute('aria-pressed',k==='soon');
+ if(!tkey){$('nlist').innerHTML='';$('nStatus').innerHTML='';$('nStatus').append('左上の「TMDB」からキーを入れると、日本で公開中の映画が見られるよ。');return}
+ if(nowCache[k]){renderNow();return}
+ $('nStatus').textContent='読み込み中…';$('nlist').innerHTML='';
+ try{
+  const path=k==='now'?'/movie/now_playing':'/movie/upcoming',[g,...pages]=await Promise.all([genreMap(),tm(path,{language:'ja-JP',region:'JP',page:1}),tm(path,{language:'ja-JP',region:'JP',page:2}).catch(()=>({results:[]}))]);
+  const seen=new Set(),t0=today();
+  let list=pages.flatMap(p=>p.results||[]).filter(r=>r&&r.id&&!seen.has(r.id)&&seen.add(r.id));
+  if(k==='soon')list=list.filter(r=>(r.release_date||'')>=t0).sort((a,b)=>(a.release_date||'').localeCompare(b.release_date||''));
+  nowCache[k]=list;if(k===nowKind)renderNow()}
+ catch(e){if(k===nowKind)$('nStatus').textContent=e.message==='auth'?'キーが使えないみたい。左上の「TMDB」で確かめてね。':'TMDBにつながりませんでした。少ししてからもう一度試してね。'}}
+const wantIds=()=>new Set(wants.map(w=>w.tmdbId).filter(Boolean)),seenIds=()=>new Set(movies.map(m=>m.tmdbId).filter(Boolean));
+const jdate=s=>{const t=ymd(s);return t.y?`${t.m}/${t.d}`:''};
+function renderNow(){
+ const list=nowCache[nowKind];if(!list)return;const wi=wantIds(),si=seenIds();
+ $('nStatus').textContent=list.length?(nowKind==='now'?`日本で公開中の映画 ${list.length}本`:`これから公開される映画 ${list.length}本`):'見つかりませんでした。';
+ $('nlist').innerHTML=list.map((r,i)=>`<button type="button" class="pc" data-i="${i}">${okPath(r.poster_path)?`<img src="${IMG}w342${r.poster_path}" alt="" loading="lazy">`:'<span class="ph"></span>'}<b>${esc(r.title)}</b><small>${esc(jdate(r.release_date))}${nowKind==='now'?' 公開':' 公開予定'}</small>${si.has(r.id)?'<span class="badge">観た</span>':wi.has(r.id)?'<span class="badge">観たい</span>':''}</button>`).join('')}
+const fromTmdb=r=>({tmdbId:r.id,title:String(r.title||''),poster:okPath(r.poster_path)?r.poster_path:'',year:String(r.release_date||'').slice(0,4),genre:(r.genre_ids||[]).map(id=>(genres||{})[id]).filter(Boolean).join('、')});
+$('nlist').addEventListener('click',e=>{
+ const b=e.target.closest('.pc');if(!b)return;const r=(nowCache[nowKind]||[])[+b.dataset.i];if(!r)return;nowSel=r;
+ const y=ymd(r.release_date);
+ $('nDet').innerHTML=`${okPath(r.poster_path)?`<img src="${IMG}w342${r.poster_path}" alt="">`:'<span class="ph"></span>'}<div><h3>${esc(r.title)}</h3>${r.original_title&&r.original_title!==r.title?`<p>${esc(r.original_title)}</p>`:''}<p>${y.y?`${y.y}年${y.m}月${y.d}日 公開`:''}</p><p>${esc(fromTmdb(r).genre)}</p></div>`;
+ $('nOv').textContent=r.overview||'あらすじはまだありません。';
+ const inW=wantIds().has(r.id);$('nWant').textContent=inW?'観たいに追加済み':'観たいに追加';$('nWant').disabled=inW;
+ $('ndlg').showModal()});
+$('nWant').addEventListener('click',()=>{if(!nowSel)return;const w={id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...fromTmdb(nowSel),memo:'',at:Date.now()};putW(w);$('ndlg').close();toast(`「${w.title}」を観たいに追加しました`)});
+$('nLog').addEventListener('click',()=>{if(!nowSel)return;$('ndlg').close();const w=wants.find(x=>x.tmdbId===nowSel.id);openForm(null,{mode:'log',prefill:fromTmdb(nowSel),fromWant:w?.id||null})});
+$('segNow').addEventListener('click',()=>{nowKind='now';loadNow()});
+$('segSoon').addEventListener('click',()=>{nowKind='soon';loadNow()});
+
+/* タブ（#want と #now） */
+let tab='log';
+function route(){
+ tab=location.hash==='#want'?'want':location.hash==='#now'?'now':'log';
+ $('tLog').hidden=tab!=='log';$('tWant').hidden=tab!=='want';$('tNow').hidden=tab!=='now';
+ for(const [id,t] of [['tabLog','log'],['tabWant','want'],['tabNow','now']])tab===t?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current');
+ $('addBtn').hidden=tab==='now';$('addBtn').setAttribute('aria-label',tab==='want'?'観たいに追加':'記録する');
+ if(tab==='now')loadNow();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+/* form: mode 'log'（観た記録）か 'want'（観たい）。prefill は新規の下書き、fromWant は記録したら消す観たいの id */
+let mode='log',fromWant=null;
+function openForm(m,o={}){
+ mode=o.mode||'log';fromWant=o.fromWant||null;const src=m||o.prefill||null,isW=mode==='want';
+ editId=m?m.id:null;pick=src&&src.tmdbId?{tmdbId:src.tmdbId,poster:src.poster||'',year:src.year||'',orig:src.title}:null;showPick();$('res').innerHTML='';msg('findMsg','');
+ $('fTitle').textContent=isW?(m?'観たいを編集':'観たいに追加'):(m?'記録を編集':'新規記録');
+ $('gWhen').hidden=isW;$('cWith').hidden=isW;$('gWatched').hidden=!(isW&&m);$('delGrp').hidden=!m;
+ $('delBtn').textContent=isW?'リストから削除':'この記録を削除';
+ $('memo').placeholder=isW?'メモ（観たい理由など）':'感想メモ';$('date').required=!isW;
+ $('title').value=src?.title||'';$('date').value=(!isW&&m?.date)||today();$('place').value=(!isW&&m?.place)||PLACES[0];
+ $('genre').value=src?.genre||'';$('with').value=(!isW&&m?.with)||'';$('memo').value=(m||!isW?src?.memo:'')||'';setScore(!isW&&m?sc(m):null);
+ if(o.prefill&&!isW)$('memo').value='';
+ $('dlg').showModal();if(!src)$('title').focus()}
+$('addBtn').addEventListener('click',()=>openForm(null,{mode:tab==='want'?'want':'log'}));
 $('cancel').addEventListener('click',()=>$('dlg').close());
-$('delBtn').addEventListener('click',()=>{const m=movies.find(x=>x.id===editId);if(!m)return;lastDel=m;$('dlg').close();del(m.id);toast(`「${m.title}」を削除しました`,true)});
+$('delBtn').addEventListener('click',()=>{
+ if(mode==='want'){const w=wants.find(x=>x.id===editId);if(!w)return;lastDel=null;lastDelW=w;$('dlg').close();delW(w.id);toast(`「${w.title}」をリストから削除しました`,true);return}
+ const m=movies.find(x=>x.id===editId);if(!m)return;lastDel=m;lastDelW=null;$('dlg').close();del(m.id);toast(`「${m.title}」を削除しました`,true)});
+$('watchedBtn').addEventListener('click',()=>{const w=wants.find(x=>x.id===editId);if(!w)return;$('dlg').close();openForm(null,{mode:'log',prefill:w,fromWant:w.id})});
 $('frm').addEventListener('submit',e=>{
  e.preventDefault();const t=$('title').value.trim();if(!t){$('title').focus();return}
+ if(mode==='want'){
+  const old=wants.find(x=>x.id===editId);
+  const w={id:editId||('w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),title:t,genre:$('genre').value.trim(),memo:$('memo').value.trim(),at:old?.at||Date.now()};
+  if(pick)Object.assign(w,{tmdbId:pick.tmdbId,poster:pick.poster,year:pick.year});
+  putW(w);$('dlg').close();$('frm').reset();setScore(null);toast(old?'更新しました':`「${t}」を観たいに追加しました`);return}
  const old=movies.find(x=>x.id===editId);
  const m={id:editId||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),title:t,date:$('date').value||today(),place:$('place').value,score:clampSc($('score').value),genre:$('genre').value.trim(),with:$('with').value.trim(),memo:$('memo').value.trim(),at:old?.at||Date.now()};
  if(pick)Object.assign(m,{tmdbId:pick.tmdbId,poster:pick.poster,year:pick.year});
- put(m);$('dlg').close();$('frm').reset();setScore(null);toast(old?'更新しました':`「${t}」を記録しました`)});
+ put(m);if(fromWant){delW(fromWant);fromWant=null}$('dlg').close();$('frm').reset();setScore(null);toast(old?'更新しました':`「${t}」を記録しました`)});
 $('list').addEventListener('click',e=>{
  if(e.target.closest('[data-a=new]')){openForm();return}
  const b=e.target.closest('.tk');if(!b)return;const m=movies.find(x=>x.id===b.dataset.id);if(m)openForm(m)});
-for(const d of['dlg','sdlg'])$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});
+for(const d of['dlg','sdlg','ndlg'])$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});
 for(const i of['q','fPlace','fYear','fRate','sort'])$(i).addEventListener('input',render);
 
 addEventListener('claude:export',e=>e.detail.setRows('#list',movies.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>({'タイトル':m.title,'見た日':m.date,'評価（100点）':sc(m)==null?'':String(sc(m)),'場所':m.place,'ジャンル':m.genre||'','だれと':m.with||'','メモ':m.memo||''}))));
 
 render();
-const goLocal=()=>{if(fbUser)return;remote=null;col=null;local=true;loadLocal();render();status()};
+const goLocal=()=>{if(fbUser)return;remote=null;remoteW=null;col=null;local=true;wErr='';loadLocal();loadLocalW();render();renderW();status()};
+route();
 const fall=setTimeout(()=>{if(!col&&!local)goLocal()},10000);
 (async()=>{
  try{db=await window.claude?.use?.('db')}catch{db=null}
  if(!db){clearTimeout(fall);if(!local){local=true;loadLocal();render();status()}return}
  const c=db.collection('movies');
+ db.collection('want').onSnapshot(s=>{if(fbUser||!col)return;remoteW={set:w=>db.doc('want/'+w.id).set(w),del:id=>db.doc('want/'+id).delete()};wants=s.docs.map(d=>({...d.data()})).filter(w=>w&&w.title);renderW()},()=>{});
  c.onSnapshot(s=>{clearTimeout(fall);if(fbUser)return;col=c;local=false;remote={set:m=>db.doc('movies/'+m.id).set(m),del:id=>db.doc('movies/'+id).delete()};movies=s.docs.map(d=>({...d.data()})).filter(m=>m&&m.title);render();status()},
   ()=>{clearTimeout(fall);if(!col)goLocal()});
 })();
@@ -398,13 +533,17 @@ async function fbStart(){
   try{await auth.signInWithPopup(pv)}
   catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))auth.signInWithRedirect(pv);else if(!/popup-closed|cancelled-popup/.test(e.code||''))toast('ログインできませんでした')}});
  auth.onAuthStateChanged(u=>{
-  fbUnsub?.();fbUnsub=null;
+  fbUnsub?.();fbUnsub=null;fbUnsubW?.();fbUnsubW=null;
   if(!u){fbUser=null;$('loginBtn').textContent='ログイン';$('mig').hidden=true;goLocal();return}
   fbUser=u;clearTimeout(fall);col=null;local=false;
   $('loginBtn').textContent='ログアウト';
   const base=fs.collection('users').doc(u.uid).collection('movies');
   remote={set:m=>base.doc(m.id).set(m),del:id=>base.doc(id).delete()};
   movies=[];render();$('status').textContent='同期中…';
+  const baseW=fs.collection('users').doc(u.uid).collection('watch');
+  remoteW={set:w=>baseW.doc(w.id).set(w),del:id=>baseW.doc(id).delete()};wants=[];wErr='';renderW();
+  fbUnsubW=baseW.onSnapshot(s=>{wErr='';wants=s.docs.map(d=>({...d.data()})).filter(w=>w&&w.title);renderW()},
+   ()=>{wErr='観たいリストを同期できませんでした。Firestoreのルールを更新してね。';renderW()});
   fbUnsub=base.onSnapshot(s=>{movies=s.docs.map(d=>({...d.data()})).filter(m=>m&&m.title);render();status();migOffer(u,base)},
    ()=>{$('status').textContent='同期できませんでした。少ししてから読み込み直してね。'});
  })}

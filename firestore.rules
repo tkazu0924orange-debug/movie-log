@@ -1,9 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 自分の記録だけを読み書きできる
-    match /users/{uid}/movies/{movieId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    // 自分の「観た記録」（movies）と「観たいリスト」（watch）だけを読み書きできる
+    match /users/{uid}/{list}/{itemId} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && list in ['movies', 'watch'];
     }
   }
 }
