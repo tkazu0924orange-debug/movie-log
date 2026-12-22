@@ -10,6 +10,16 @@
 - これまでの本数、今年の本数、平均の星、この12か月の月ごとの本数を表示する
 - 編集と削除（削除は「元に戻す」で取り消せます）
 
+## TMDB から作品を探す
+
+画面右上の「TMDB設定」に、自分の TMDB の APIキー（またはAPIリードアクセストークン）を入れると、記録するときにタイトルで作品を探せます。選んだ作品のポスターとジャンルが自動で入ります。
+
+- キーは [TMDB の API設定ページ](https://www.themoviedb.org/settings/api) でもらえます
+- キーはそのブラウザの localStorage にだけ保存され、このリポジトリには入りません。キーをコードに書いてコミットしないでください
+- Claude のアーティファクト版は外部への通信が止められているので、TMDB の機能は GitHub Pages 版などで使ってください
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
 ## 保存先
 
 - Claude のアーティファクトとして開いたときは、アーティファクトのデータベースに保存します

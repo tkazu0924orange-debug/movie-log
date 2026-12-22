@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>映画ノート</title>
-<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、星の評価、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・絞り込みができる。深い赤の映画館のような画面に、チケットの半券のようなカードが並び、月ごとの鑑賞本数がバーで見られる。映画日記、鑑賞記録、ムービーログとも。">
+<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、星の評価、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・絞り込みができる。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。深い赤の映画館のような画面に、チケットの半券のようなカードが並び、月ごとの鑑賞本数がバーで見られる。映画日記、鑑賞記録、ムービーログとも。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -76,6 +76,19 @@ textarea{min-height:110px;resize:vertical}
 .fb{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:20;max-width:calc(100vw - 32px)}
 .toast button{background:transparent;color:var(--gold);border:0;font-weight:700}
+.tk img{display:block;width:96px;height:100%;min-height:150px;object-fit:cover;background:var(--line)}
+.tline{display:flex;gap:8px}.tline input{flex:1}
+.res{display:grid;gap:6px;max-height:280px;overflow-y:auto}
+.res:empty{display:none}
+.res button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;text-align:start;padding:6px 10px;height:auto;background:var(--bg)}
+.res img,.res .ph{width:46px;height:69px;object-fit:cover;border-radius:6px;background:var(--line)}
+.res small{display:block;color:var(--mute);font-size:13px}
+.pick{display:flex;align-items:center;gap:8px;font-size:14px;background:color-mix(in srgb,var(--red) 10%,transparent);border-radius:10px;padding:4px 4px 4px 12px}
+.pick[hidden]{display:none}.pick span{flex:1}.pick button{min-height:36px;padding:0 10px;font-size:14px}
+.hint{font-size:14px;color:var(--mute);margin:0;font-weight:400}
+.hint a{color:inherit}
+footer{border-top:1px solid var(--line);padding-block:20px 32px;font-size:14px;color:var(--mute)}
+footer a{color:inherit}
 @media(max-width:760px){header .in{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -105,6 +118,7 @@ textarea{min-height:110px;resize:vertical}
   <select id="fPlace" aria-label="見た場所で絞り込み"><option value="">すべての場所</option></select>
   <select id="fRate" aria-label="星で絞り込み"><option value="0">星すべて</option><option value="5">★5だけ</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
   <select id="sort" aria-label="並べ替え"><option value="date">新しく見た順</option><option value="old">古い順</option><option value="rate">星が多い順</option><option value="title">タイトル順</option></select>
+  <button type="button" id="setBtn">TMDB設定</button>
   <button class="add" id="addBtn" type="button">＋ 記録する</button>
  </div>
 </div>
@@ -118,7 +132,13 @@ textarea{min-height:110px;resize:vertical}
 <dialog id="dlg">
  <form id="frm">
   <h2 id="fTitle">映画を記録する</h2>
-  <label>タイトル<input id="title" required maxlength="120" autocomplete="off"></label>
+  <div>
+   <label for="title" style="margin-bottom:4px">タイトル</label>
+   <div class="tline"><input id="title" required maxlength="120" autocomplete="off"><button type="button" id="findBtn">TMDBで探す</button></div>
+  </div>
+  <p class="hint" id="findMsg" hidden></p>
+  <div class="res" id="res"></div>
+  <div class="pick" id="pick" hidden><span id="pickTxt"></span><button type="button" id="unpick">外す</button></div>
   <div class="row">
    <label>見た日<input id="date" type="date" required></label>
    <label>見た場所<select id="place"></select></label>
@@ -137,6 +157,23 @@ textarea{min-height:110px;resize:vertical}
   </div>
  </form>
 </dialog>
+<dialog id="sdlg">
+ <form id="sfrm">
+  <h2>TMDBの設定</h2>
+  <p class="hint">TMDBで作品を探して、ポスターやジャンルを自動で入れられるようになるよ。キーは<a href="https://www.themoviedb.org/settings/api">TMDBのAPI設定ページ</a>でもらえる「APIキー」か「APIリードアクセストークン」のどちらでもOK。</p>
+  <label>APIキー または リードアクセストークン<input id="tmdbKey" type="password" autocomplete="off" spellcheck="false"></label>
+  <p class="hint">キーはこのブラウザの中にだけ保存されて、ほかの人やリポジトリには送られないよ。共有のパソコンでは入れないでね。</p>
+  <p class="hint" id="sMsg" hidden></p>
+  <div class="fb">
+   <button type="button" id="sDel">キーを消す</button>
+   <button type="button" id="sCancel">閉じる</button>
+   <button type="submit" class="add">確かめて保存</button>
+  </div>
+ </form>
+</dialog>
+<footer class="band"><div class="in">
+ This product uses the TMDB API but is not endorsed or certified by TMDB. 作品情報とポスターは <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a> から。
+</div></footer>
 <div class="toast" id="toast"><span id="tMsg"></span><button type="button" id="undo">元に戻す</button></div>
 
 <script>
@@ -156,7 +193,10 @@ const setRate=n=>{$('rating').value=n;[...$('rate').children].forEach(b=>b.class
 $('rate').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const n=+b.dataset.n;setRate(+$('rating').value===n?0:n)}});
 
 const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))>>>0;return h};
+const IMG='https://image.tmdb.org/t/p/';
+const okPath=p=>typeof p==='string'&&/^\/[\w.-]+$/.test(p);
 function poster(m){
+ if(okPath(m.poster))return `<img src="${IMG}w185${m.poster}" alt="" loading="lazy">`;
  const h=hash(m.title),hu=h%360,h2=(hu+40+(h>>8)%80)%360,ch=esc([...String(m.title).trim()][0]||'？');
  return `<svg viewBox="0 0 96 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
  <defs><linearGradient id="g${m.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hu} 60% 42%)"/><stop offset="1" stop-color="hsl(${h2} 55% 18%)"/></linearGradient></defs>
@@ -218,9 +258,64 @@ function toast(msg,canUndo){
  clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').style.display='none'},6000)}
 $('undo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').style.display='none'});
 
+/* TMDB */
+const KK='movie-log-tmdb-key';
+let tkey='',genres=null,pick=null;
+try{tkey=localStorage.getItem(KK)||''}catch{}
+async function tm(path,params={},key=tkey){
+ const u=new URL('https://api.themoviedb.org/3'+path),h={accept:'application/json'};
+ for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
+ if(/^eyJ/.test(key))h.Authorization='Bearer '+key;else u.searchParams.set('api_key',key);
+ const r=await fetch(u,{headers:h});
+ if(r.status===401)throw new Error('auth');
+ if(!r.ok)throw new Error('http');
+ return r.json()}
+async function genreMap(){
+ if(genres)return genres;
+ const j=await tm('/genre/movie/list',{language:'ja-JP'});
+ genres=Object.fromEntries((j.genres||[]).map(g=>[g.id,String(g.name)]));return genres}
+const msg=(el,t)=>{$(el).textContent=t;$(el).hidden=!t};
+function showPick(){
+ $('pick').hidden=!pick;
+ if(pick)$('pickTxt').textContent='TMDB: '+pick.orig+(pick.year?`（${pick.year}）`:'')}
+let found=[];
+async function find(){
+ const q=$('title').value.trim();
+ if(!tkey){msg('findMsg','先に「TMDB設定」でキーを入れてね。');return}
+ if(!q){msg('findMsg','タイトルを少し入れてから探してね。');return}
+ msg('findMsg','探してるよ…');$('res').innerHTML='';
+ try{
+  const [j,g]=await Promise.all([tm('/search/movie',{query:q,language:'ja-JP',region:'JP',include_adult:'false'}),genreMap()]);
+  found=(j.results||[]).slice(0,10);
+  if(!found.length){msg('findMsg','見つからなかったよ。別の書き方でも試してみてね。');return}
+  msg('findMsg','');
+  $('res').innerHTML=found.map((r,i)=>{const y=String(r.release_date||'').slice(0,4);
+   return `<button type="button" data-i="${i}">${okPath(r.poster_path)?`<img src="${IMG}w92${r.poster_path}" alt="">`:'<span class="ph"></span>'}<span>${esc(r.title)}<small>${esc(y)}${r.original_title&&r.original_title!==r.title?' ・ '+esc(r.original_title):''}</small></span></button>`}).join('');
+ }catch(e){msg('findMsg',e.message==='auth'?'キーが使えないみたい。「TMDB設定」で確かめてね。':'TMDBにつながらなかったよ。少ししてからもう一度試してね。')}}
+$('findBtn').addEventListener('click',find);
+$('title').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();find()}});
+$('res').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-i]');if(!b)return;const r=found[+b.dataset.i];if(!r)return;
+ const g=genres||{};
+ pick={tmdbId:r.id,poster:okPath(r.poster_path)?r.poster_path:'',year:String(r.release_date||'').slice(0,4),orig:String(r.title||'')};
+ $('title').value=pick.orig;
+ if(!$('genre').value.trim())$('genre').value=(r.genre_ids||[]).map(id=>g[id]).filter(Boolean).join('、');
+ $('res').innerHTML='';showPick()});
+$('unpick').addEventListener('click',()=>{pick=null;showPick()});
+
+$('setBtn').addEventListener('click',()=>{$('tmdbKey').value=tkey;msg('sMsg','');$('sdlg').showModal()});
+$('sCancel').addEventListener('click',()=>$('sdlg').close());
+$('sDel').addEventListener('click',()=>{tkey='';genres=null;$('tmdbKey').value='';try{localStorage.removeItem(KK)}catch{}msg('sMsg','キーを消したよ。')});
+$('sfrm').addEventListener('submit',async e=>{
+ e.preventDefault();const k=$('tmdbKey').value.trim();if(!k){msg('sMsg','キーを入れてね。');return}
+ msg('sMsg','確かめてるよ…');
+ try{await tm('/configuration',{},k);tkey=k;genres=null;try{localStorage.setItem(KK,k)}catch{}
+  $('sdlg').close();toast('TMDBにつながったよ')}
+ catch(er){msg('sMsg',er.message==='auth'?'このキーは使えないみたい。コピーし直してみてね。':'TMDBにつながらなかったよ。ネットワークを確かめてね。')}});
+
 /* form */
 function open(m){
- editId=m?m.id:null;$('fTitle').textContent=m?'記録を編集':'映画を記録する';
+ editId=m?m.id:null;pick=m&&m.tmdbId?{tmdbId:m.tmdbId,poster:m.poster||'',year:m.year||'',orig:m.title}:null;showPick();$('res').innerHTML='';msg('findMsg','');$('fTitle').textContent=m?'記録を編集':'映画を記録する';
  $('title').value=m?.title||'';$('date').value=m?.date||today();$('place').value=m?.place||PLACES[0];
  $('genre').value=m?.genre||'';$('with').value=m?.with||'';$('memo').value=m?.memo||'';setRate(m?.rating||0);
  $('dlg').showModal();$('title').focus()}
@@ -230,6 +325,7 @@ $('frm').addEventListener('submit',e=>{
  e.preventDefault();const t=$('title').value.trim();if(!t)return;
  const old=movies.find(x=>x.id===editId);
  const m={id:editId||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),title:t,date:$('date').value||today(),place:$('place').value,rating:+$('rating').value,genre:$('genre').value.trim(),with:$('with').value.trim(),memo:$('memo').value.trim(),at:old?.at||Date.now()};
+ if(pick)Object.assign(m,{tmdbId:pick.tmdbId,poster:pick.poster,year:pick.year});
  put(m);$('dlg').close();$('frm').reset();setRate(0);toast(old?'更新しました':`「${t}」を記録しました`)});
 $('list').addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.tk').dataset.id,m=movies.find(x=>x.id===id);if(!m)return;
