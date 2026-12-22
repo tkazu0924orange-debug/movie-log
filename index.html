@@ -320,12 +320,12 @@ $('sfrm').addEventListener('submit',async e=>{
  catch(er){msg('sMsg',er.message==='auth'?'このキーは使えないみたい。コピーし直してみてね。':'TMDBにつながらなかったよ。ネットワークを確かめてね。')}});
 
 /* form */
-function open(m){
+function openForm(m){
  editId=m?m.id:null;pick=m&&m.tmdbId?{tmdbId:m.tmdbId,poster:m.poster||'',year:m.year||'',orig:m.title}:null;showPick();$('res').innerHTML='';msg('findMsg','');$('fTitle').textContent=m?'記録を編集':'映画を記録する';
  $('title').value=m?.title||'';$('date').value=m?.date||today();$('place').value=m?.place||PLACES[0];
  $('genre').value=m?.genre||'';$('with').value=m?.with||'';$('memo').value=m?.memo||'';setRate(m?.rating||0);
  $('dlg').showModal();$('title').focus()}
-$('addBtn').addEventListener('click',()=>open());
+$('addBtn').addEventListener('click',()=>openForm());
 $('cancel').addEventListener('click',()=>$('dlg').close());
 $('frm').addEventListener('submit',e=>{
  e.preventDefault();const t=$('title').value.trim();if(!t)return;
@@ -335,7 +335,7 @@ $('frm').addEventListener('submit',e=>{
  put(m);$('dlg').close();$('frm').reset();setRate(0);toast(old?'更新しました':`「${t}」を記録しました`)});
 $('list').addEventListener('click',e=>{
  const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.tk').dataset.id,m=movies.find(x=>x.id===id);if(!m)return;
- if(b.dataset.a==='edit')open(m);else{lastDel=m;del(id);toast(`「${m.title}」を削除しました`,true)}});
+ if(b.dataset.a==='edit')openForm(m);else{lastDel=m;del(id);toast(`「${m.title}」を削除しました`,true)}});
 for(const i of['q','fPlace','fRate','sort'])$(i).addEventListener('input',render);
 
 addEventListener('claude:export',e=>e.detail.setRows('#list',movies.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>({'タイトル':m.title,'見た日':m.date,'星':String(m.rating||0),'場所':m.place,'ジャンル':m.genre||'','だれと':m.with||'','メモ':m.memo||''}))));
