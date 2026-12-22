@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>映画ノート</title>
+<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、星の評価、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・絞り込みができる。深い赤の映画館のような画面に、チケットの半券のようなカードが並び、月ごとの鑑賞本数がバーで見られる。映画日記、鑑賞記録、ムービーログとも。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--red:light-dark(#8c1026,#5a0a18);--red2:light-dark(#6e0b1d,#3d0610);
+--bg:light-dark(#f6efe9,#140a0c);--card:light-dark(#fffaf5,#221316);--ink:light-dark(#1c0f12,#f4e9e4);
+--mute:light-dark(#6d585b,#b59ea1);--line:light-dark(#e3d3cc,#3b2427);--gold:#ffc83a;--onred:#fff4ee}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:linear-gradient(180deg,var(--red),var(--red2));color:var(--onred);padding-block:28px 32px;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 18px,rgba(255,255,255,.04) 18px 30px,rgba(0,0,0,.1) 30px 46px);pointer-events:none}
+header .in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:end}
+h1{font:400 clamp(36px,6vw,52px)/1.05 "Dela Gothic One",sans-serif;margin:0 0 6px}
+.sub{margin:0;opacity:.85}
+.nums{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px}
+.nums b{display:block;font:400 clamp(30px,5vw,42px)/1 "Dela Gothic One",sans-serif;color:var(--gold)}
+.nums span{font-size:14px;opacity:.85}
+.chart{background:rgba(0,0,0,.22);border-radius:14px;padding:14px 16px 10px}
+.chart h2{font-size:14px;font-weight:700;margin:0 0 8px;opacity:.9}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:120px}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px}
+.bar i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
+.bar.z i{background:rgba(255,255,255,.18)}
+.bar em{font-style:normal;font-size:13px;margin-bottom:2px}
+.lbl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:13px;text-align:center;opacity:.8;margin-top:4px}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
+.tools .in{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools input[type=search]{flex:1 1 220px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+.tools select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+.add{background:var(--red);color:var(--onred);border:0;font-weight:700}
+main{padding-block:24px 64px}
+.note{font-size:14px;color:var(--mute);margin:0 0 14px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.tk{display:grid;grid-template-columns:96px minmax(0,1fr);background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 6px 18px rgba(60,10,20,.08);
+-webkit-mask:radial-gradient(circle 10px at 96px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at 96px 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+mask:radial-gradient(circle 10px at 96px 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at 96px 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.tk svg{display:block;width:96px;height:100%;min-height:150px}
+.bd{padding:14px 16px 12px;border-left:2px dashed var(--line);display:flex;flex-direction:column;gap:4px}
+.bd h3{margin:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 10px}
+.st{color:#d99a00;letter-spacing:1px;font-size:17px}
+:root[data-theme=dark] .st{color:var(--gold)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .st{color:var(--gold)}}
+.st s{text-decoration:none;color:var(--line)}
+.memo{font-size:15px;margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tags span{font-size:13px;background:color-mix(in srgb,var(--red) 12%,transparent);padding:1px 9px;border-radius:99px}
+.act{margin-top:auto;padding-top:6px;display:flex;gap:8px}
+.act button{min-height:44px;font-size:14px;padding:0 12px}
+.empty{text-align:center;padding:48px 16px;color:var(--mute)}
+.empty b{display:block;font:400 26px/1.3 "Dela Gothic One",sans-serif;color:var(--ink);margin-bottom:8px}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(20,4,8,.6)}
+form{padding:22px 20px 18px;display:grid;gap:14px}
+form h2{margin:0;font:400 24px/1.2 "Dela Gothic One",sans-serif}
+label{display:grid;gap:4px;font-size:14px;font-weight:700}
+form input,form select,form textarea{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;font-weight:400}
+textarea{min-height:110px;resize:vertical}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.rate{display:flex;gap:2px}
+.rate button{border:0;background:none;font-size:30px;padding:0 4px;color:var(--line);min-width:44px}
+.rate button.on{color:#e0a400}
+.fb{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 10px 8px 18px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:20;max-width:calc(100vw - 32px)}
+.toast button{background:transparent;color:var(--gold);border:0;font-weight:700}
+@media(max-width:760px){header .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <div>
+   <h1>映画ノート</h1>
+   <p class="sub">見た映画を、半券みたいに一枚ずつ。</p>
+   <div class="nums">
+    <div><b id="nAll">0</b><span>これまで</span></div>
+    <div><b id="nYear">0</b><span id="yLbl">今年</span></div>
+    <div><b id="nAvg">–</b><span>平均の星</span></div>
+   </div>
+  </div>
+  <div class="chart">
+   <h2>この12か月に見た本数</h2>
+   <div class="bars" id="bars"></div>
+   <div class="lbl" id="lbls"></div>
+  </div>
+ </div>
+</header>
+<div class="tools band">
+ <div class="in">
+  <input type="search" id="q" placeholder="タイトル・メモ・ジャンルで探す" aria-label="検索">
+  <select id="fPlace" aria-label="見た場所で絞り込み"><option value="">すべての場所</option></select>
+  <select id="fRate" aria-label="星で絞り込み"><option value="0">星すべて</option><option value="5">★5だけ</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
+  <select id="sort" aria-label="並べ替え"><option value="date">新しく見た順</option><option value="old">古い順</option><option value="rate">星が多い順</option><option value="title">タイトル順</option></select>
+  <button class="add" id="addBtn" type="button">＋ 記録する</button>
+ </div>
+</div>
+<main class="band">
+ <div class="in">
+  <p class="note" id="status">読み込み中…</p>
+  <div id="list"></div>
+ </div>
+</main>
+
+<dialog id="dlg">
+ <form id="frm">
+  <h2 id="fTitle">映画を記録する</h2>
+  <label>タイトル<input id="title" required maxlength="120" autocomplete="off"></label>
+  <div class="row">
+   <label>見た日<input id="date" type="date" required></label>
+   <label>見た場所<select id="place"></select></label>
+  </div>
+  <div>
+   <label for="rating" style="margin-bottom:4px">評価</label>
+   <input type="hidden" id="rating" value="0">
+   <div class="rate" id="rate"></div>
+  </div>
+  <label>ジャンル（読点やカンマで区切る）<input id="genre" maxlength="80" placeholder="SF、アニメ" autocomplete="off"></label>
+  <label>だれと<input id="with" maxlength="60" placeholder="ひとりで" autocomplete="off"></label>
+  <label>感想メモ<textarea id="memo" maxlength="4000"></textarea></label>
+  <div class="fb">
+   <button type="button" id="cancel">やめる</button>
+   <button type="submit" class="add">保存する</button>
+  </div>
+ </form>
+</dialog>
+<div class="toast" id="toast"><span id="tMsg"></span><button type="button" id="undo">元に戻す</button></div>
+
+<script>
+{
+const PLACES=['映画館','配信','テレビ','DVD・BD','その他'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ymd=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return {y,m,d}};
+let movies=[],editId=null,col=null,db=null,local=false,lastDel=null,tTimer;
+
+$('place').innerHTML=PLACES.map(p=>`<option>${p}</option>`).join('');
+$('fPlace').innerHTML+=PLACES.map(p=>`<option>${p}</option>`).join('');
+$('rate').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="星${n}">★</button>`).join('');
+const setRate=n=>{$('rating').value=n;[...$('rate').children].forEach(b=>b.classList.toggle('on',+b.dataset.n<=n))};
+$('rate').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const n=+b.dataset.n;setRate(+$('rating').value===n?0:n)}});
+
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))>>>0;return h};
+function poster(m){
+ const h=hash(m.title),hu=h%360,h2=(hu+40+(h>>8)%80)%360,ch=esc([...String(m.title).trim()][0]||'？');
+ return `<svg viewBox="0 0 96 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs><linearGradient id="g${m.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hu} 60% 42%)"/><stop offset="1" stop-color="hsl(${h2} 55% 18%)"/></linearGradient></defs>
+ <rect width="96" height="150" fill="url(#g${m.id})"/>
+ <circle cx="${20+h%56}" cy="${30+(h>>4)%30}" r="${18+(h>>6)%14}" fill="hsl(${h2} 80% 70% / .35)"/>
+ <path d="M0 ${110+(h>>3)%15} Q48 ${88+(h>>5)%20} 96 ${108+(h>>7)%15} V150 H0Z" fill="rgba(0,0,0,.35)"/>
+ <text x="48" y="96" text-anchor="middle" font-family="Dela Gothic One,sans-serif" font-size="40" fill="#fff">${ch}</text></svg>`}
+
+const stars=r=>'★'.repeat(r)+'<s>'+'★'.repeat(5-r)+'</s>';
+function card(m){
+ const {y,m:mo,d}=ymd(m.date),tags=(m.genre||'').split(/[、,，\s]+/).filter(Boolean);
+ return `<article class="tk" data-id="${esc(m.id)}">${poster(m)}<div class="bd">
+ <h3>${esc(m.title)}</h3>
+ <div class="st" aria-label="星${m.rating||0}">${stars(m.rating||0)}</div>
+ <div class="meta"><span>${y?`${y}年${mo}月${d}日`:''}</span><span>${esc(m.place)}</span>${m.with?`<span>${esc(m.with)}</span>`:''}</div>
+ ${tags.length?`<div class="tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}
+ ${m.memo?`<p class="memo">${esc(m.memo)}</p>`:''}
+ <div class="act"><button type="button" data-a="edit">編集</button><button type="button" data-a="del">削除</button></div></div></article>`}
+
+function view(){
+ const q=$('q').value.trim().toLowerCase(),fp=$('fPlace').value,fr=+$('fRate').value,s=$('sort').value;
+ let v=movies.filter(m=>(!q||[m.title,m.memo,m.genre,m.with].join(' ').toLowerCase().includes(q))&&(!fp||m.place===fp)&&(!fr||(fr===5?m.rating===5:m.rating>=fr)));
+ const cmp={date:(a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0),old:(a,b)=>(a.date||'').localeCompare(b.date||''),rate:(a,b)=>(b.rating||0)-(a.rating||0)||(b.date||'').localeCompare(a.date||''),title:(a,b)=>a.title.localeCompare(b.title,'ja')}[s];
+ return v.sort(cmp)}
+
+function render(){
+ const v=view();
+ $('list').innerHTML=v.map(card).join('');
+ if(!movies.length)$('list').innerHTML=`<div class="empty" style="grid-column:1/-1"><b>まだ一本もありません</b>最近見た映画から「＋ 記録する」で残してみてね。</div>`;
+ else if(!v.length)$('list').innerHTML=`<div class="empty" style="grid-column:1/-1"><b>見つかりません</b>検索や絞り込みを変えてみてね。</div>`;
+ stats()}
+
+function stats(){
+ const now=new Date(),Y=now.getFullYear(),rated=movies.filter(m=>m.rating);
+ $('nAll').textContent=movies.length;
+ $('nYear').textContent=movies.filter(m=>ymd(m.date).y===Y).length;$('yLbl').textContent=Y+'年';
+ $('nAvg').textContent=rated.length?(rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1):'–';
+ const ms=[];for(let i=11;i>=0;i--){const d=new Date(Y,now.getMonth()-i,1);ms.push({y:d.getFullYear(),m:d.getMonth()+1})}
+ ms.forEach(o=>o.n=movies.filter(x=>{const t=ymd(x.date);return t.y===o.y&&t.m===o.m}).length);
+ const mx=Math.max(1,...ms.map(o=>o.n));
+ $('bars').innerHTML=ms.map(o=>`<div class="bar${o.n?'':' z'}" title="${o.y}年${o.m}月 ${o.n}本"><em>${o.n||''}</em><i style="height:${o.n/mx*86}%"></i></div>`).join('');
+ $('lbls').innerHTML=ms.map(o=>`<span>${o.m}月</span>`).join('')}
+
+function status(){ $('status').textContent=local?'この端末のブラウザにだけ保存しています（ほかの端末とは同期されません）。':`${movies.length}本の記録`}
+
+/* storage */
+const LK='movie-log-v1';
+const loadLocal=()=>{try{movies=JSON.parse(localStorage.getItem(LK)||'[]')}catch{movies=[]}};
+const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(movies))}catch{}};
+async function put(m){
+ const i=movies.findIndex(x=>x.id===m.id);i<0?movies.push(m):movies[i]=m;render();status();
+ if(col)try{await db.doc('movies/'+m.id).set(m)}catch(e){toast('保存に失敗しました')}else saveLocal()}
+async function del(id){
+ movies=movies.filter(x=>x.id!==id);render();status();
+ if(col)try{await db.doc('movies/'+id).delete()}catch(e){toast('削除に失敗しました')}else saveLocal()}
+
+function toast(msg,canUndo){
+ $('tMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';
+ clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').style.display='none'},6000)}
+$('undo').addEventListener('click',()=>{if(lastDel){put(lastDel);lastDel=null}$('toast').style.display='none'});
+
+/* form */
+function open(m){
+ editId=m?m.id:null;$('fTitle').textContent=m?'記録を編集':'映画を記録する';
+ $('title').value=m?.title||'';$('date').value=m?.date||today();$('place').value=m?.place||PLACES[0];
+ $('genre').value=m?.genre||'';$('with').value=m?.with||'';$('memo').value=m?.memo||'';setRate(m?.rating||0);
+ $('dlg').showModal();$('title').focus()}
+$('addBtn').addEventListener('click',()=>open());
+$('cancel').addEventListener('click',()=>$('dlg').close());
+$('frm').addEventListener('submit',e=>{
+ e.preventDefault();const t=$('title').value.trim();if(!t)return;
+ const old=movies.find(x=>x.id===editId);
+ const m={id:editId||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),title:t,date:$('date').value||today(),place:$('place').value,rating:+$('rating').value,genre:$('genre').value.trim(),with:$('with').value.trim(),memo:$('memo').value.trim(),at:old?.at||Date.now()};
+ put(m);$('dlg').close();$('frm').reset();setRate(0);toast(old?'更新しました':`「${t}」を記録しました`)});
+$('list').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.tk').dataset.id,m=movies.find(x=>x.id===id);if(!m)return;
+ if(b.dataset.a==='edit')open(m);else{lastDel=m;del(id);toast(`「${m.title}」を削除しました`,true)}});
+for(const i of['q','fPlace','fRate','sort'])$(i).addEventListener('input',render);
+
+addEventListener('claude:export',e=>e.detail.setRows('#list',movies.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>({'タイトル':m.title,'見た日':m.date,'星':String(m.rating||0),'場所':m.place,'ジャンル':m.genre||'','だれと':m.with||'','メモ':m.memo||''}))));
+
+render();
+const fall=setTimeout(()=>{if(!col&&!local){local=true;loadLocal();render();status()}},10000);
+(async()=>{
+ try{db=await window.claude?.use?.('db')}catch{db=null}
+ if(!db){clearTimeout(fall);if(!local){local=true;loadLocal();render();status()}return}
+ const c=db.collection('movies');
+ c.onSnapshot(s=>{clearTimeout(fall);col=c;local=false;movies=s.docs.map(d=>({...d.data()})).filter(m=>m&&m.title);render();status()},
+  ()=>{clearTimeout(fall);if(!col){local=true;loadLocal();render();status()}});
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#title,#date,#place,#genre,#with,#memo').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
