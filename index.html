@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>映画ノート</title>
-<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、星の評価、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・絞り込みができる。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。深い赤の映画館のような画面に、チケットの半券のようなカードが並び、月ごとの鑑賞本数がバーで見られる。映画日記、鑑賞記録、ムービーログとも。">
+<meta name="claude:search" content="見た映画を記録していく映画ログアプリ。タイトル、見た日、星の評価、見た場所、ジャンル、感想メモを登録して、検索・並べ替え・絞り込みができる。Googleアカウントでログインすると、スマホとパソコンの記録が同期される。自分のTMDBのAPIキーを入れると、作品を検索してポスターとジャンルを自動で入れられる。深い赤の映画館のような画面に、チケットの半券のようなカードが並び、月ごとの鑑賞本数がバーで見られる。映画日記、鑑賞記録、ムービーログとも。">
+<script src="firebase-config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -119,12 +120,14 @@ footer a{color:inherit}
   <select id="fRate" aria-label="星で絞り込み"><option value="0">星すべて</option><option value="5">★5だけ</option><option value="4">★4以上</option><option value="3">★3以上</option></select>
   <select id="sort" aria-label="並べ替え"><option value="date">新しく見た順</option><option value="old">古い順</option><option value="rate">星が多い順</option><option value="title">タイトル順</option></select>
   <button type="button" id="setBtn">TMDB設定</button>
+  <button type="button" id="loginBtn" hidden>ログイン</button>
   <button class="add" id="addBtn" type="button">＋ 記録する</button>
  </div>
 </div>
 <main class="band">
  <div class="in">
   <p class="note" id="status">読み込み中…</p>
+  <div class="pick" id="mig" hidden style="margin-bottom:16px"><span id="migTxt"></span><button type="button" id="migNo">移さない</button><button type="button" id="migYes" class="add">移す</button></div>
   <div id="list"></div>
  </div>
 </main>
@@ -184,7 +187,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const ymd=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return {y,m,d}};
-let movies=[],editId=null,col=null,db=null,local=false,lastDel=null,tTimer;
+let movies=[],editId=null,col=null,db=null,local=false,lastDel=null,tTimer,remote=null,fbUser=null,fbUnsub=null;
 
 $('place').innerHTML=PLACES.map(p=>`<option>${p}</option>`).join('');
 $('fPlace').innerHTML+=PLACES.map(p=>`<option>${p}</option>`).join('');
@@ -240,7 +243,10 @@ function stats(){
  $('bars').innerHTML=ms.map(o=>`<div class="bar${o.n?'':' z'}" title="${o.y}年${o.m}月 ${o.n}本"><em>${o.n||''}</em><i style="height:${o.n/mx*86}%"></i></div>`).join('');
  $('lbls').innerHTML=ms.map(o=>`<span>${o.m}月</span>`).join('')}
 
-function status(){ $('status').textContent=local?'この端末のブラウザにだけ保存しています（ほかの端末とは同期されません）。':`${movies.length}本の記録`}
+function status(){
+ $('status').textContent=fbUser?`Googleアカウントに保存中（${movies.length}本）。スマホとパソコンで同期されるよ。`
+  :local?(window.FIREBASE_CONFIG?'このブラウザにだけ保存中。「ログイン」すると端末どうしで同期できるよ。':'この端末のブラウザにだけ保存しています（ほかの端末とは同期されません）。')
+  :`${movies.length}本の記録`}
 
 /* storage */
 const LK='movie-log-v1';
@@ -248,10 +254,10 @@ const loadLocal=()=>{try{movies=JSON.parse(localStorage.getItem(LK)||'[]')}catch
 const saveLocal=()=>{try{localStorage.setItem(LK,JSON.stringify(movies))}catch{}};
 async function put(m){
  const i=movies.findIndex(x=>x.id===m.id);i<0?movies.push(m):movies[i]=m;render();status();
- if(col)try{await db.doc('movies/'+m.id).set(m)}catch(e){toast('保存に失敗しました')}else saveLocal()}
+ if(remote)try{await remote.set(m)}catch(e){toast('保存に失敗しました')}else saveLocal()}
 async function del(id){
  movies=movies.filter(x=>x.id!==id);render();status();
- if(col)try{await db.doc('movies/'+id).delete()}catch(e){toast('削除に失敗しました')}else saveLocal()}
+ if(remote)try{await remote.del(id)}catch(e){toast('削除に失敗しました')}else saveLocal()}
 
 function toast(msg,canUndo){
  $('tMsg').textContent=msg;$('undo').style.display=canUndo?'':'none';$('toast').style.display='flex';
@@ -335,14 +341,59 @@ for(const i of['q','fPlace','fRate','sort'])$(i).addEventListener('input',render
 addEventListener('claude:export',e=>e.detail.setRows('#list',movies.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(m=>({'タイトル':m.title,'見た日':m.date,'星':String(m.rating||0),'場所':m.place,'ジャンル':m.genre||'','だれと':m.with||'','メモ':m.memo||''}))));
 
 render();
-const fall=setTimeout(()=>{if(!col&&!local){local=true;loadLocal();render();status()}},10000);
+const goLocal=()=>{if(fbUser)return;remote=null;col=null;local=true;loadLocal();render();status()};
+const fall=setTimeout(()=>{if(!col&&!local)goLocal()},10000);
 (async()=>{
  try{db=await window.claude?.use?.('db')}catch{db=null}
  if(!db){clearTimeout(fall);if(!local){local=true;loadLocal();render();status()}return}
  const c=db.collection('movies');
- c.onSnapshot(s=>{clearTimeout(fall);col=c;local=false;movies=s.docs.map(d=>({...d.data()})).filter(m=>m&&m.title);render();status()},
-  ()=>{clearTimeout(fall);if(!col){local=true;loadLocal();render();status()}});
+ c.onSnapshot(s=>{clearTimeout(fall);if(fbUser)return;col=c;local=false;remote={set:m=>db.doc('movies/'+m.id).set(m),del:id=>db.doc('movies/'+id).delete()};movies=s.docs.map(d=>({...d.data()})).filter(m=>m&&m.title);render();status()},
+  ()=>{clearTimeout(fall);if(!col)goLocal()});
 })();
+
+/* Firebase sync (GitHub Pages) */
+const FBV='10.14.1';
+const loadJs=src=>new Promise((ok,ng)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=ng;document.head.appendChild(e)});
+async function fbStart(){
+ const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return;
+ $('loginBtn').hidden=false;$('loginBtn').disabled=true;
+ try{for(const n of['app','auth','firestore'])await loadJs(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${n}-compat.js`)}
+ catch{$('loginBtn').hidden=true;return}
+ firebase.initializeApp(cfg);
+ const auth=firebase.auth(),fs=firebase.firestore();
+ try{await fs.enablePersistence({synchronizeTabs:true})}catch{}
+ $('loginBtn').disabled=false;
+ $('loginBtn').addEventListener('click',async()=>{
+  if(fbUser){await auth.signOut();return}
+  const pv=new firebase.auth.GoogleAuthProvider();
+  try{await auth.signInWithPopup(pv)}
+  catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))auth.signInWithRedirect(pv);else if(!/popup-closed|cancelled-popup/.test(e.code||''))toast('ログインできなかったよ')}});
+ auth.onAuthStateChanged(u=>{
+  fbUnsub?.();fbUnsub=null;
+  if(!u){fbUser=null;$('loginBtn').textContent='ログイン';$('mig').hidden=true;goLocal();return}
+  fbUser=u;clearTimeout(fall);col=null;local=false;
+  $('loginBtn').textContent='ログアウト';
+  const base=fs.collection('users').doc(u.uid).collection('movies');
+  remote={set:m=>base.doc(m.id).set(m),del:id=>base.doc(id).delete()};
+  movies=[];render();$('status').textContent='同期してるよ…';
+  fbUnsub=base.onSnapshot(s=>{movies=s.docs.map(d=>({...d.data()})).filter(m=>m&&m.title);render();status();migOffer(u,base)},
+   ()=>{$('status').textContent='同期できなかったよ。少ししてから読み込み直してね。'});
+ })}
+let migShown=false;
+function migOffer(u,base){
+ if(migShown)return;migShown=true;
+ const MK='movie-log-migrated-'+u.uid;let done=false,loc=[];
+ try{done=!!localStorage.getItem(MK);loc=JSON.parse(localStorage.getItem(LK)||'[]')}catch{}
+ const have=new Set(movies.map(m=>m.id)),todo=loc.filter(m=>m&&m.id&&m.title&&!have.has(m.id));
+ if(done||!todo.length)return;
+ $('migTxt').textContent=`このブラウザだけに保存されてる記録が${todo.length}本あるよ。アカウントに移す？`;$('mig').hidden=false;
+ $('migYes').onclick=async()=>{
+  $('migYes').disabled=true;
+  try{for(let i=0;i<todo.length;i+=400){const b=firebase.firestore().batch();todo.slice(i,i+400).forEach(m=>b.set(base.doc(m.id),m));await b.commit()}
+   try{localStorage.setItem(MK,'1')}catch{}$('mig').hidden=true;toast(`${todo.length}本をアカウントに移したよ`)}
+  catch{toast('移せなかったよ。もう一度試してね')}finally{$('migYes').disabled=false}};
+ $('migNo').onclick=()=>{try{localStorage.setItem(MK,'1')}catch{}$('mig').hidden=true}}
+fbStart();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#title,#date,#place,#genre,#with,#memo').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

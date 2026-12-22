@@ -20,10 +20,22 @@
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
+## スマホとパソコンで同期する（Firebase）
+
+`firebase-config.js` に Firebase のウェブアプリの設定値を入れると、画面に「ログイン」ボタンが出ます。Google アカウントでログインすると、記録が Firestore に保存され、どの端末からも同じ記録が見られます。
+
+1. [Firebase コンソール](https://console.firebase.google.com/) でプロジェクトを作る
+2. 「ウェブアプリ」を追加して、表示される設定値を `firebase-config.js` に入れる
+3. Authentication で「Google」のログインを有効にし、承認済みドメインに GitHub Pages のドメインを足す
+4. Firestore Database を作り、ルールに `firestore.rules` の中身を貼って公開する（自分の記録だけを読み書きできるようにするルールです）
+
+ログインしたとき、そのブラウザだけに保存されていた記録があれば、アカウントに移すか聞かれます。TMDB のキーは同期されず、端末ごとに入れます。
+
 ## 保存先
 
 - Claude のアーティファクトとして開いたときは、アーティファクトのデータベースに保存します
-- `index.html` をブラウザで直接開いたときは、そのブラウザの localStorage に保存します（ほかの端末とは同期されません）
+- GitHub Pages などで開いて Google でログインしているときは、Firestore に保存します（端末どうしで同期されます）
+- ログインしていないときは、そのブラウザの localStorage に保存します（ほかの端末とは同期されません）
 
 ## 使い方
 
